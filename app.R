@@ -112,6 +112,7 @@ ui <- dashboardPage(
       menuItem("What to Look For", tabName = "watch", icon = icon("binoculars")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
       menuItem("Compare Species", tabName = "compare", icon = icon("chart-line")),
+      menuItem("Increasing & Decreasing", tabName = "changes", icon = icon("arrow-trend-up")),
       menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
       menuItem(
@@ -224,6 +225,7 @@ ui <- dashboardPage(
       tabItem(tabName = "records", recordsUI("records")),
       tabItem(tabName = "watch", watchUI("watch", max(cbc_long$Year) + 1)),
       tabItem(tabName = "compare", compareUI("compare", setdiff(dropdown_species, total_label))),
+      tabItem(tabName = "changes", changesUI("changes")),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
@@ -246,6 +248,8 @@ server <- function(input, output, session) {
   watchServer("watch", cbc_long)
 
   compareServer("compare", cbc_long)
+
+  changesServer("changes", cbc_long)
 
   output$cbcPlot <- renderPlotly({
     # Determine which dataset to plot
