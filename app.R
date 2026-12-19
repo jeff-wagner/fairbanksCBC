@@ -108,6 +108,7 @@ ui <- dashboardPage(
         )
       ),
       menuItem("Home", tabName = "home", icon = icon("house")),
+      menuItem("Year in Review", tabName = "review", icon = icon("calendar-check")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
       menuItem(
@@ -216,6 +217,7 @@ ui <- dashboardPage(
           uiOutput("effortNote")
         )
       ),
+      tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
@@ -226,6 +228,8 @@ server <- function(input, output, session) {
   output$menu <- renderMenu({
     sidebarMenu()
   })
+  reviewServer("review", cbc_long, effort_long)
+
   output$cbcPlot <- renderPlotly({
     # Determine which dataset to plot
     if (input$data_type == "Raw Count") {
