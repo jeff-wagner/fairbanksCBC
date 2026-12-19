@@ -1,0 +1,21 @@
+<!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-R38DBVEZER"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    
+    gtag('config', 'G-R38DBVEZER');
+    
+    $(document).ready(function() {
+            // Track species selection
+            $(document).on('change', '#species', function() {
+              var selectedSpecies = $(this).val();
+              gtag('event', 'species_selected', {
+                'event_category': 'Species Dropdown',
+                'event_label': selectedSpecies,
+                'value': 1
+              });
+            });
+    });
+  </script>

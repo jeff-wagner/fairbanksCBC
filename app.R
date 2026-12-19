@@ -151,10 +151,7 @@ ui <- function(request) dashboardPage(
           if (window.innerWidth < 768) $('body').removeClass('sidebar-open');
         });"
       )),
-      # Analytics tag is kept out of version control; skip it if absent
-      if (file.exists("www/google-analytics.html")) {
-        includeHTML("www/google-analytics.html")
-      }
+      includeHTML("www/google-analytics.html")
     ),
     div(
       class = "cbc-share no-print",

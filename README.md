@@ -16,12 +16,12 @@ The <i> Fairbanks CBC Data Portal</i> is an app that let you visualize the Arcti
 * Compare up to four species, and see which are increasing or decreasing
 * Sortable table of records and rarities
 * Data and graph downloads, and shareable links
+* Google Analytics (`www/google-analytics.html`) measures how users interact with the app
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)
 
 **Planned Updates**
 
 * Incorporation of spatial observation data (for available years) to display counts and trends by search area
-* Integration with the [google analytics.js library](https://shiny.rstudio.com/articles/google-analytics.html), to measure how users interact with the app
 
 * Count-day weather
 * Count history, and information on taking part
