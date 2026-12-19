@@ -12,7 +12,7 @@ watchUI <- function(id, next_year) {
       class = "cbc-actions no-print",
       tags$button(
         type = "button",
-        class = "btn btn-default",
+        class = "btn btn-default cbc-print",
         onclick = "window.print()",
         icon("print"), "Print checklist"
       ),
