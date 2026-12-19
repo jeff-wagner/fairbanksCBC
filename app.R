@@ -94,8 +94,8 @@ dropdown_species <- c(
 )
 dropdown_datatype <- c("Raw Count", "Count/Survey Hours")
 
-# UI
-ui <- dashboardPage(
+# UI. A function, so that shared links can restore the page they came from
+ui <- function(request) dashboardPage(
   dashboardHeader(title = "Fairbanks CBC Data Portal", titleWidth = 280),
   dashboardSidebar(
     width = 280,
@@ -149,6 +149,14 @@ ui <- dashboardPage(
       if (file.exists("www/google-analytics.html")) {
         includeHTML("www/google-analytics.html")
       }
+    ),
+    div(
+      class = "cbc-share no-print",
+      bookmarkButton(
+        label = "Share this page",
+        icon = icon("link"),
+        title = "Get a link that opens the app on this page with these choices"
+      )
     ),
     tabItems(
       tabItem(tabName = "home", includeMarkdown("www/home.Rmd")),
@@ -288,6 +296,20 @@ server <- function(input, output, session) {
     function() "search-effort",
     function() pivot_wider(effort_long, names_from = effort_type, values_from = Value)
   )
+
+  # Shared links hold only the current tab and the choices made on it
+  shared_inputs <- list(
+    review = "review-year",
+    obs = c("species", "data_type"),
+    compare = c("compare-species", "compare-metric", "compare-layout"),
+    changes = "changes-baseline",
+    records = "records-rare",
+    effort = "effort_type"
+  )
+  observe({
+    keep <- c("tabs", shared_inputs[[req(input$tabs)]])
+    setBookmarkExclude(setdiff(names(input), keep))
+  })
 
   output$cbcPlot <- renderPlotly({
     chart_tools(species_plot(), paste("fairbanks-cbc", input$species))
