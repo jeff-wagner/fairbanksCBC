@@ -11,15 +11,30 @@ The <i> Fairbanks CBC Data Portal</i> is an app that let you visualize the Arcti
 **Features**
 
 * Users can explore species observations and search effort measures by year from 1964-present
+* Year in Review: highlights, new highs and notable misses for any count
+* What to Look For: a printable checklist for the next count
+* Compare up to four species, and see which are increasing or decreasing
+* Sortable table of records and rarities
+* Data and graph downloads, and shareable links
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)
 
 **Planned Updates**
 
-* Interactive yearly summary page to display number of species observed and summarize search effort metrics
 * Incorporation of spatial observation data (for available years) to display counts and trends by search area
 * Integration with the [google analytics.js library](https://shiny.rstudio.com/articles/google-analytics.html), to measure how users interact with the app
 
+* Count-day weather
+* Count history, and information on taking part
+
+**Yearly Update**
+
+1. Add the new year's column to `data/cbc_data_counts.csv` (use -1 for count week only) and `data/cbc_data_effort.csv`. All tabs pick up the new year from there.
+2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
+3. Run the tests with `testthat::test_dir("tests/testthat")`.
+
 **Acknowledgements**
+
+* Species photos are from Wikimedia Commons under their own licenses. Credits are shown in the app and listed in `data/species_info.csv`.
 
 * Special thanks to Alessio Benedetti and her [*Biodiversity in National Parks*](https://github.com/abenedetti/bioNPS/) app, from which I drew much inspiration. 
 

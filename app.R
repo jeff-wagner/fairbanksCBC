@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 # Fairbanks Christmas Bird Count Web Viewer
 # Author: Jeff Wagner
-# Last Updated: 2025-12-10
-# Usage: Must be executed in R 4.0.0+.
+# Last Updated: 2026-12-18
+# Usage: Must be executed in R 4.1.0+.
 # Description: This script builds a shiny web application to visualize the Arctic Audubon Society's Christmas Bird Count (CBC) data from 1964-present.
 # ---------------------------------------------------------------------------
 
