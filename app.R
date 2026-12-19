@@ -82,16 +82,14 @@ redpoll_species <- c(
 )
 
 # Get unique species for dropdown, replacing individual redpolls with just "Redpoll" and making sure Total is the first value
-dropdown_species <- sort(c(
-  "Redpoll",
-  setdiff(unique(cbc_long$Species), redpoll_species)
-))
-total_index <- which(dropdown_species == "Total (all species)")
-dropdown_species <- dropdown_species[c(
-  total_index,
-  1:total_index - 1,
-  total_index + 1:length(dropdown_species)
-)]
+total_label <- "Total (all species)"
+dropdown_species <- c(
+  total_label,
+  sort(c(
+    "Redpoll",
+    setdiff(unique(cbc_long$Species), c(redpoll_species, total_label))
+  ))
+)
 dropdown_datatype <- c("Raw Count", "Count/Survey Hours")
 
 # UI
@@ -140,7 +138,10 @@ ui <- dashboardPage(
   dashboardBody(
     tags$head(
       tags$link(rel = "stylesheet", type = "text/css", href = "custom.css"),
-      tags$head(includeHTML("www/google-analytics.html")),
+      # Analytics tag is kept out of version control; skip it if absent
+      if (file.exists("www/google-analytics.html")) {
+        includeHTML("www/google-analytics.html")
+      }
     ),
     tabItems(
       tabItem(tabName = "home", includeMarkdown("www/home.Rmd")),
