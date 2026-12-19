@@ -5,7 +5,19 @@ Click on current version to view source code on GitHub.
 <br>
 
 
-### [v1.1](https://www.github.com/jeff-wagner/fairbanksCBC) (2025-12-18)
+### [v1.2](https://www.github.com/jeff-wagner/fairbanksCBC) (2026-12-18)
+
+> New tabs: <a href="#" class="tab-link" data-tab="review">Year in Review</a>, <a href="#" class="tab-link" data-tab="watch">What to Look For</a>, <a href="#" class="tab-link" data-tab="compare">Compare Species</a>, <a href="#" class="tab-link" data-tab="changes">Increasing & Decreasing</a>, and <a href="#" class="tab-link" data-tab="records">Records & Rarities</a>
+>
+>
+> Added species photos, links to All About Birds, data and graph downloads, shareable links, and a better layout for phones
+>
+>
+> Fixed the per-survey-hour graph: years without effort data are no longer treated as zero, and the title shows the species name
+
+<br>
+
+### [v1.1](https://github.com/jeff-wagner/fairbanksCBC/tree/14c73c5) (2025-12-18)
 
 > Added option for graphing observations per survey hour to the <a href="#" class="tab-link" data-tab="obs">Species Observations</a> tab
 > 

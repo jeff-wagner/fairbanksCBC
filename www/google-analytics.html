@@ -1,0 +1,72 @@
+<!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-R38DBVEZER"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    
+    gtag('config', 'G-R38DBVEZER');
+    
+    $(document).ready(function() {
+            // Track species selection
+            $(document).on('change', '#species', function() {
+              var selectedSpecies = $(this).val();
+              gtag('event', 'species_selected', {
+                'event_category': 'Species Dropdown',
+                'event_label': selectedSpecies,
+                'value': 1
+              });
+            });
+
+            // Everything below uses the same category/label format
+            function track(name, category, label) {
+              gtag('event', name, {
+                'event_category': category,
+                'event_label': label,
+                'value': 1
+              });
+            }
+            function currentTab() {
+              return $('.sidebar-menu li.active > a').data('value') || 'home';
+            }
+
+            // Tabs opened, including by links within the app
+            $(document).on('shown.bs.tab', '.sidebar-menu a[data-toggle="tab"]', function() {
+              track('tab_opened', 'Tabs', $(this).data('value'));
+            });
+
+            // Choices made on the other tabs
+            var menus = {
+              'review-year': 'Year in Review',
+              'compare-species': 'Compare Species',
+              'changes-baseline': 'Increasing & Decreasing',
+              'effort_type': 'Search Effort'
+            };
+            var lastChoice = {};
+            $(document).on('change', 'select', function() {
+              var value = [].concat($(this).val() || []).join(', ');
+              // One choice can fire several change events; count it once
+              if (menus[this.id] && value && lastChoice[this.id] !== value) {
+                lastChoice[this.id] = value;
+                track('option_selected', menus[this.id], value);
+              }
+            });
+
+            // CSV downloads, graph images, checklist printing and sharing
+            $(document).on('click', '.shiny-download-link', function() {
+              track('data_downloaded', 'Downloads', currentTab());
+            });
+            // Plotly stops clicks from bubbling, so listen on the way down
+            document.addEventListener('click', function(e) {
+              if ($(e.target).closest('.modebar-btn[data-title^="Download plot"]').length) {
+                track('graph_saved', 'Downloads', currentTab());
+              }
+            }, true);
+            $(document).on('click', '.cbc-print', function() {
+              track('checklist_printed', 'Checklist', 'Print button');
+            });
+            $(document).on('click', '[id="._bookmark_"]', function() {
+              track('page_shared', 'Sharing', currentTab());
+            });
+    });
+  </script>

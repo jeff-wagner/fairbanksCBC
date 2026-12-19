@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 # Fairbanks Christmas Bird Count Web Viewer
 # Author: Jeff Wagner
-# Last Updated: 2025-12-10
-# Usage: Must be executed in R 4.0.0+.
+# Last Updated: 2026-12-18
+# Usage: Must be executed in R 4.1.0+.
 # Description: This script builds a shiny web application to visualize the Arctic Audubon Society's Christmas Bird Count (CBC) data from 1964-present.
 # ---------------------------------------------------------------------------
 
@@ -19,20 +19,32 @@ library(tidyr)
 options(scipen = 4)
 
 # Load the data
-cbc_data <- read.csv("./data/cbc_data_1964-2024_day.csv", check.names = FALSE) # bird counts
-cbc_effort <- read.csv("./data/cbc_data_1964-2024_effort.csv", check.names = FALSE) # search effort 
+cbc_data <- read.csv("./data/cbc_data_counts.csv", check.names = FALSE) # bird counts
+cbc_effort <- read.csv("./data/cbc_data_effort.csv", check.names = FALSE) # search effort
+
+species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
 
 # Add row for lumped redpolls
 redpolls <- cbc_data %>%
-  filter(Species %in% c("Redpoll sp.", "Common Redpoll (Now Redpoll)", "Hoary Redpoll")) %>%
-  bind_rows(summarise(.,
-                      across(where(is.numeric), sum),
-                      across(where(is.character), ~ "Redpoll")
+  filter(
+    Species %in%
+      c("Redpoll sp.", "Common Redpoll (Now Redpoll)", "Hoary Redpoll")
+  ) %>%
+  bind_rows(summarise(
+    .,
+    across(where(is.numeric), sum),
+    across(where(is.character), ~"Redpoll")
   )) %>%
-  slice_tail(n=1)
+  slice_tail(n = 1)
 
-cbc_data <- rbind(redpolls, cbc_data) %>% 
-  mutate(Species = case_match(Species, "Common Redpoll (Now Redpoll)" ~ "Common Redpoll", .default = Species))
+cbc_data <- rbind(redpolls, cbc_data) %>%
+  mutate(
+    Species = case_match(
+      Species,
+      "Common Redpoll (Now Redpoll)" ~ "Common Redpoll",
+      .default = Species
+    )
+  )
 
 # Reshape data to long format
 cbc_long <- cbc_data %>%
@@ -56,37 +68,60 @@ effort_long <- cbc_effort %>%
 effort_hours <- effort_long %>% filter(effort_type == "total_hours")
 cbc_long$total_hours <- NA
 
-for(i in unique(cbc_long$Species)){
+for (i in unique(cbc_long$Species)) {
   cbc_long[cbc_long$Species == i, "total_hours"] <- effort_hours$Value
 }
 
-cbc_long$Count_total_hours <- ifelse(is.na(cbc_long$Count/cbc_long$total_hours), 0, cbc_long$Count/cbc_long$total_hours)
+# Years without effort data stay NA so they are never mistaken for true zeros
+cbc_long$Count_total_hours <- cbc_long$Count / cbc_long$total_hours
 
 # Redpoll species for joint plotting
-redpoll_species <- c("Common Redpoll", "Hoary Redpoll", "Redpoll sp.", "Redpoll")
+redpoll_species <- c(
+  "Common Redpoll",
+  "Hoary Redpoll",
+  "Redpoll sp.",
+  "Redpoll"
+)
 
 # Get unique species for dropdown, replacing individual redpolls with just "Redpoll" and making sure Total is the first value
-dropdown_species <- sort(c("Redpoll", setdiff(unique(cbc_long$Species), redpoll_species)))
-total_index <- which(dropdown_species == "Total (all species)")
-dropdown_species <- dropdown_species[c(total_index,1:total_index-1,total_index+1:length(dropdown_species))]
+total_label <- "Total (all species)"
+dropdown_species <- c(
+  total_label,
+  sort(c(
+    "Redpoll",
+    setdiff(unique(cbc_long$Species), c(redpoll_species, total_label))
+  ))
+)
 dropdown_datatype <- c("Raw Count", "Count/Survey Hours")
 
-# UI
-ui <- dashboardPage(
-  dashboardHeader(title = "Fairbanks CBC Data Portal",
-                  titleWidth = 280),
+# UI. A function, so that shared links can restore the page they came from
+ui <- function(request) dashboardPage(
+  dashboardHeader(title = "Fairbanks CBC Data Portal", titleWidth = 280),
   dashboardSidebar(
     width = 280,
     sidebarMenu(
       id = "tabs",
       br(),
-      tags$a(href='https://arcticaudubon.org',
-             tags$img(src='https://images.squarespace-cdn.com/content/v1/5a8fbea11aef1d984ca0fd28/ced25897-faeb-491b-a089-d75ad52cea2b/Circle+logo+bold.png?format=1500w', 
-                      width = "290", )),
+      tags$a(
+        href = 'https://arcticaudubon.org',
+        tags$img(
+          src = 'https://images.squarespace-cdn.com/content/v1/5a8fbea11aef1d984ca0fd28/ced25897-faeb-491b-a089-d75ad52cea2b/Circle+logo+bold.png?format=1500w',
+          style = "width: 100%; max-width: 280px;"
+        )
+      ),
       menuItem("Home", tabName = "home", icon = icon("house")),
+      menuItem("Year in Review", tabName = "review", icon = icon("calendar-check")),
+      menuItem("What to Look For", tabName = "watch", icon = icon("binoculars")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
+      menuItem("Compare Species", tabName = "compare", icon = icon("chart-line")),
+      menuItem("Increasing & Decreasing", tabName = "changes", icon = icon("arrow-trend-up")),
+      menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
-      menuItem("Release Notes", tabName = "releases", icon = icon("code-branch")),
+      menuItem(
+        "Release Notes",
+        tabName = "releases",
+        icon = icon("code-branch")
+      ),
       HTML(paste0(
         "<br><br><br>",
         "<table style='margin-left:auto; margin-right:auto;'>",
@@ -95,71 +130,126 @@ ui <- dashboardPage(
         "<td style='padding: 10px;'><a href='https://www.instagram.com/arcticaudubon' target='_blank'><i class='fab fa-instagram fa-2x'></i></a></td>",
         "</tr>",
         "</table>",
-        "<br>")),
+        "<br>"
+      )),
       HTML(paste0(
-        "<div style='position: absolute; bottom: 10px; width: 100%; text-align: center;'>",
+        "<div style='width: 100%; text-align: center;'>",
         "<script>",
         "var today = new Date();",
         "var yyyy = today.getFullYear();",
         "</script>",
-        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p>")
-      )
+        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p></div>"
+      ))
     )
   ),
   dashboardBody(
     tags$head(
       tags$link(rel = "stylesheet", type = "text/css", href = "custom.css"),
-      tags$head(includeHTML("www/google-analytics.html")),
-      ),
+      # On phones, close the menu after a tab is chosen
+      tags$script(HTML(
+        "$(document).on('click', '.sidebar-menu a[data-toggle=tab]', function() {
+          if (window.innerWidth < 768) $('body').removeClass('sidebar-open');
+        });"
+      )),
+      includeHTML("www/google-analytics.html")
+    ),
+    div(
+      class = "cbc-share no-print",
+      bookmarkButton(
+        label = "Share this page",
+        icon = icon("link"),
+        title = "Get a link that opens the app on this page with these choices"
+      )
+    ),
     tabItems(
-      tabItem(tabName = "home",
-              includeMarkdown("www/home.Rmd")
-      ),
-      tabItem(tabName = "obs",
-              # ggplot2 species charts section
-              includeMarkdown("www/obs.Rmd"),
+      tabItem(tabName = "home", includeMarkdown("www/home.Rmd")),
+      tabItem(
+        tabName = "obs",
+        # ggplot2 species charts section
+        includeMarkdown("www/obs.Rmd"),
 
-              fluidRow(column(3,
-                              selectInput(inputId = "species", 
-                                          label = "Select Species",
-                                          choices = dropdown_species,
-                                          selected = NULL,
-                                          multiple = FALSE,
-                                          selectize = TRUE,
-                                          # options = list(
-                                          #  onFocus = I("function () {this.clear( false );}")
-                                          #  )
-                                         ),
-                              ),
-                       column(6, br(), p("(* To search: hit backspace to clear current selection, then type species name)",
-                                         style = "font-size: 14px;")
-                              ),
-                       column(3,
-                              selectInput(inputId = "data_type",
-                                          label = "Select Data Type",
-                                          choices = dropdown_datatype,
-                                          selected = NULL,
-                                          multiple = FALSE,
-                                          selectize = TRUE))
-                       ),
-              column(12, plotlyOutput("cbcPlot") %>% shinycssloaders::withSpinner(color = "green"),
-                     uiOutput("redPointNote"), uiOutput("redpollNote"), uiOutput("obseffortNote"))
-              ),
-              
-      tabItem(tabName = "effort",
-              includeMarkdown("www/effort.Rmd"),
-              fluidRow(column(3,
-                              selectInput("effort_type", "Select Observer Effort Type:",
-                                          choices = unique(effort_long$effort_type),
-                                          selected = NULL,
-                                          multiple = FALSE,
-                                          selectize = TRUE))),
-              column(12, plotlyOutput("effortPlot") %>% shinycssloaders::withSpinner(color = "green"),
-                     uiOutput("effortNote"))
-      ),
-      tabItem(tabName = "releases",
-              includeMarkdown("www/releases.Rmd")
+        fluidRow(
+          column(
+            3,
+            selectInput(
+              inputId = "species",
+              label = "Select Species",
+              choices = dropdown_species,
+              selected = NULL,
+              multiple = FALSE,
+              selectize = TRUE,
+              # options = list(
+              #  onFocus = I("function () {this.clear( false );}")
+              #  )
+            ),
+          ),
+          column(
+            6,
+            br(),
+            p(
+              "(* To search: hit backspace to clear current selection, then type species name)",
+              style = "font-size: 14px;"
+            )
+          ),
+          column(
+            3,
+            selectInput(
+              inputId = "data_type",
+              label = "Select Data Type",
+              choices = dropdown_datatype,
+              selected = NULL,
+              multiple = FALSE,
+              selectize = TRUE
+            )
+          )
+        ),
+        column(
+          12,
+          plotlyOutput("cbcPlot") %>%
+            shinycssloaders::withSpinner(color = "green"),
+          uiOutput("redPointNote"),
+          uiOutput("redpollNote"),
+          uiOutput("obseffortNote"),
+          div(
+            class = "cbc-actions",
+            downloadButton("download_species", "Download data (CSV)"),
+            span(
+              class = "cbc-note",
+              "To save a graph as an image, use the camera button above it."
+            )
+          ),
+          uiOutput("speciesCard")
         )
+      ),
+
+      tabItem(
+        tabName = "effort",
+        includeMarkdown("www/effort.Rmd"),
+        fluidRow(column(
+          3,
+          selectInput(
+            "effort_type",
+            "Select Observer Effort Type:",
+            choices = unique(effort_long$effort_type),
+            selected = NULL,
+            multiple = FALSE,
+            selectize = TRUE
+          )
+        )),
+        column(
+          12,
+          plotlyOutput("effortPlot") %>%
+            shinycssloaders::withSpinner(color = "green"),
+          uiOutput("effortNote"),
+          downloadButton("download_effort", "Download all effort data (CSV)")
+        )
+      ),
+      tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
+      tabItem(tabName = "records", recordsUI("records")),
+      tabItem(tabName = "watch", watchUI("watch", max(cbc_long$Year) + 1)),
+      tabItem(tabName = "compare", compareUI("compare", setdiff(dropdown_species, total_label))),
+      tabItem(tabName = "changes", changesUI("changes")),
+      tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
 )
@@ -169,261 +259,419 @@ server <- function(input, output, session) {
   output$menu <- renderMenu({
     sidebarMenu()
   })
+  reviewServer("review", cbc_long, effort_long)
+
+  # Clicking a species in the records table opens its graph
+  clicked_species <- recordsServer("records", cbc_long)
+  observeEvent(clicked_species(), {
+    updateSelectInput(session, "species", selected = clicked_species())
+    updateTabItems(session, inputId = "tabs", "obs")
+  })
+
+  watchServer("watch", cbc_long)
+
+  compareServer("compare", cbc_long)
+
+  changesServer("changes", cbc_long)
+
+  all_records <- species_records(cbc_long)
+  output$speciesCard <- renderUI({
+    species_card(input$species, species_info, all_records)
+  })
+
+  output$download_species <- csv_download(
+    function() input$species,
+    function() {
+      species <- if (input$species == "Redpoll") redpoll_species else input$species
+      cbc_long %>%
+        filter(Species %in% species) %>%
+        transmute(
+          Species,
+          Year,
+          CountWeekOnly = Count == -1,
+          Count = ifelse(Count == -1, 0, Count),
+          SurveyHours = total_hours,
+          CountPerHour = Count / total_hours
+        )
+    }
+  )
+  output$download_effort <- csv_download(
+    function() "search-effort",
+    function() pivot_wider(effort_long, names_from = effort_type, values_from = Value)
+  )
+
+  # Shared links hold only the current tab and the choices made on it
+  shared_inputs <- list(
+    review = "review-year",
+    obs = c("species", "data_type"),
+    compare = c("compare-species", "compare-metric", "compare-layout"),
+    changes = "changes-baseline",
+    records = "records-rare",
+    effort = "effort_type"
+  )
+  observe({
+    keep <- c("tabs", shared_inputs[[req(input$tabs)]])
+    setBookmarkExclude(setdiff(names(input), keep))
+  })
+
   output$cbcPlot <- renderPlotly({
+    chart_tools(species_plot(), paste("fairbanks-cbc", input$species))
+  })
+
+  species_plot <- reactive({
     # Determine which dataset to plot
     if (input$data_type == "Raw Count") {
       # Determine which species to plot
       if (input$species == "Redpoll") {
         species_data <- cbc_long %>% filter(Species %in% redpoll_species)
-        
+
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
-          mutate(Count_Plot = ifelse(Count == -1, 0, Count),
-                 Count_Week = ifelse(Count == -1, "Count Week", "Count Day"))
-        
+          mutate(
+            Count_Plot = ifelse(Count == -1, 0, Count),
+            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
+          )
+
         # Create interactive plot
-          # for y-axis scale
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-          
-          if (y_max == 0) {
-            y_min <- -0.05  # or some small fixed value
-            y_max <- 0.5   # small positive value to create visible range
-          } else {
-            y_min <- -0.05 * y_max
-            y_max <- max(species_data$Count_Plot, na.rm = TRUE)*1.1
-          }
-        
+        # for y-axis scale
+        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
+
+        if (y_max == 0) {
+          y_min <- -0.05 # or some small fixed value
+          y_max <- 0.5 # small positive value to create visible range
+        } else {
+          y_min <- -0.05 * y_max
+          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
+        }
+
         plot_ly() %>%
           # Add trace for lumped "Redpoll" totals in its own legend group
-          add_trace(data = species_data %>% filter(Species == "Redpoll"), 
-                    x = ~Year, y = ~Count_Plot, 
-                    type = 'scatter', mode = 'lines+markers',
-                    marker = list(size = 8), 
-                    name = "Redpoll (lumped total)", 
-                    legendgroup = "total_group",
-                    #legendgrouptitle = list(text = "Lumped total:"),
-                    visible = TRUE) %>%
+          add_trace(
+            data = species_data %>% filter(Species == "Redpoll"),
+            x = ~Year,
+            y = ~Count_Plot,
+            type = 'scatter',
+            mode = 'lines+markers',
+            marker = list(size = 8),
+            name = "Redpoll (lumped total)",
+            legendgroup = "total_group",
+            #legendgrouptitle = list(text = "Lumped total:"),
+            visible = TRUE
+          ) %>%
           # Add traces for other reported species names with their own legend group
-          add_trace(data = species_data %>% filter(Species != "Redpoll"), 
-                    x = ~Year, y = ~Count_Plot, 
-                    type = 'scatter', mode = 'lines+markers',
-                    marker = list(size = 8),
-                    name = ~Species,
-                    #legendgroup = "reported_species",
-                    #legendgrouptitle = list(text = "Reported as:"),
-                    visible = "legendonly") %>%
-          layout(title = list(text = paste("Annual", input$species, "Raw Observations"),
-                              font = list(family = "Arial Black"),
-                              xanchor = "center", yanchor = "top",
-                              pad = list(t = 1)),
-                 xaxis = list(title = "Year"),
-                 yaxis = list(title = "Count", range = c(y_min, y_max)),
-                 showlegend = TRUE
-                 #legend = list(title = list(text = "Reported as:"))
+          add_trace(
+            data = species_data %>% filter(Species != "Redpoll"),
+            x = ~Year,
+            y = ~Count_Plot,
+            type = 'scatter',
+            mode = 'lines+markers',
+            marker = list(size = 8),
+            name = ~Species,
+            #legendgroup = "reported_species",
+            #legendgrouptitle = list(text = "Reported as:"),
+            visible = "legendonly"
+          ) %>%
+          layout(
+            title = list(
+              text = paste0(input$species, "<br>Annual Raw Count"),
+              font = list(family = "Arial Black", size = 15),
+              xanchor = "center",
+              yanchor = "top",
+              pad = list(t = 30) # leaves room for the toolbar above
+            ),
+            margin = list(t = 85),
+            xaxis = list(title = "Year"),
+            yaxis = list(title = "Count", range = c(y_min, y_max)),
+            showlegend = TRUE,
+            legend = list(orientation = "h", y = -0.25)
+            #legend = list(title = list(text = "Reported as:"))
           )
-        
       } else {
         species_data <- cbc_long %>% filter(Species == input$species)
-        
+
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
-          mutate(Count_Plot = ifelse(Count == -1, 0, Count),
-                 Count_Week = ifelse(Count == -1, "Count Week", "Count Day"))
-        
+          mutate(
+            Count_Plot = ifelse(Count == -1, 0, Count),
+            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
+          )
+
         # Create interactive plot
-          # for y-axis scale
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-          
-          if (y_max == 0) {
-            y_min <- -0.05  # or some small fixed value
-            y_max <- 0.5   # small positive value to create visible range
-          } else {
-            y_min <- -0.05 * y_max
-            y_max <- max(species_data$Count_Plot, na.rm = TRUE)*1.1
-          }
-        
-        plot_ly(species_data, x = ~Year, y = ~Count_Plot, type = 'scatter', mode = 'lines+markers',
-                marker = list(size = 8, color = ~ifelse(Count_Week == "Count Week", "red", "#1f77b4")),
-                line = list(color = 'grey')) %>%
-          layout(title = list(text = paste("Annual", input$species, "Raw Observations"),
-                              font = list(family = "Arial Black"),
-                              xanchor = "center", yanchor = "top",
-                              pad = list(t = 1)),
-                 xaxis = list(title = "Year"),
-                 yaxis = list(title = "Count", range = c(y_min, y_max)),
-                 showlegend = FALSE)
+        # for y-axis scale
+        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
+
+        if (y_max == 0) {
+          y_min <- -0.05 # or some small fixed value
+          y_max <- 0.5 # small positive value to create visible range
+        } else {
+          y_min <- -0.05 * y_max
+          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
+        }
+
+        plot_ly(
+          species_data,
+          x = ~Year,
+          y = ~Count_Plot,
+          type = 'scatter',
+          mode = 'lines+markers',
+          marker = list(
+            size = 8,
+            color = ~ ifelse(Count_Week == "Count Week", "red", "#1f77b4")
+          ),
+          line = list(color = 'grey')
+        ) %>%
+          layout(
+            title = list(
+              text = paste0(input$species, "<br>Annual Raw Count"),
+              font = list(family = "Arial Black", size = 15),
+              xanchor = "center",
+              yanchor = "top",
+              pad = list(t = 30) # leaves room for the toolbar above
+            ),
+            margin = list(t = 85),
+            xaxis = list(title = "Year"),
+            yaxis = list(title = "Count", range = c(y_min, y_max)),
+            showlegend = FALSE
+          )
       }
     } else {
       # Determine which species to plot
       if (input$species == "Redpoll") {
         species_data <- cbc_long %>% filter(Species %in% redpoll_species)
-        
+
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
-          mutate(Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
-                 Count_Week = ifelse(Count == -1, "Count Week", "Count Day"))
-        
+          mutate(
+            Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
+            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
+          )
+
         # Create interactive plot
-          # for y-axis scale
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-          
-          if (y_max == 0) {
-            y_min <- -0.05  # or some small fixed value
-            y_max <- 0.5   # small positive value to create visible range
-          } else {
-            y_min <- -0.05 * y_max
-            y_max <- max(species_data$Count_Plot, na.rm = TRUE)*1.1
-          }
-        
+        # for y-axis scale
+        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
+
+        if (y_max == 0) {
+          y_min <- -0.05 # or some small fixed value
+          y_max <- 0.5 # small positive value to create visible range
+        } else {
+          y_min <- -0.05 * y_max
+          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
+        }
+
         plot_ly() %>%
           # Add trace for lumped "Redpoll" totals in its own legend group
-          add_trace(data = species_data %>% filter(Species == "Redpoll"), 
-                    x = ~Year, y = ~Count_Plot, 
-                    type = 'scatter', mode = 'lines+markers',
-                    marker = list(size = 8), 
-                    name = "Redpoll (lumped total)", 
-                    legendgroup = "total_group",
-                    #legendgrouptitle = list(text = "Lumped total:"),
-                    visible = TRUE) %>%
+          add_trace(
+            data = species_data %>% filter(Species == "Redpoll"),
+            x = ~Year,
+            y = ~Count_Plot,
+            type = 'scatter',
+            mode = 'lines+markers',
+            marker = list(size = 8),
+            name = "Redpoll (lumped total)",
+            legendgroup = "total_group",
+            #legendgrouptitle = list(text = "Lumped total:"),
+            visible = TRUE
+          ) %>%
           # Add traces for other reported species names with their own legend group
-          add_trace(data = species_data %>% filter(Species != "Redpoll"), 
-                    x = ~Year, y = ~Count_Plot, 
-                    type = 'scatter', mode = 'lines+markers',
-                    marker = list(size = 8),
-                    name = ~Species,
-                    #legendgroup = "reported_species",
-                    #legendgrouptitle = list(text = "Reported as:"),
-                    visible = "legendonly") %>%
-          layout(title = list(text = paste("Annual", input$species, "Observations per Survey Hour"),
-                              font = list(family = "Arial Black"),
-                              xanchor = "center", yanchor = "top",
-                              pad = list(t = 1)),
-                 xaxis = list(title = "Year"),
-                 yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
-                 showlegend = TRUE
-                 #legend = list(title = list(text = "Reported as:"))
+          add_trace(
+            data = species_data %>% filter(Species != "Redpoll"),
+            x = ~Year,
+            y = ~Count_Plot,
+            type = 'scatter',
+            mode = 'lines+markers',
+            marker = list(size = 8),
+            name = ~Species,
+            #legendgroup = "reported_species",
+            #legendgrouptitle = list(text = "Reported as:"),
+            visible = "legendonly"
+          ) %>%
+          # Mark years without effort data, as on the single-species chart
+          add_trace(
+            data = species_data %>%
+              filter(Species == "Redpoll", is.na(total_hours)),
+            x = ~Year,
+            y = 0,
+            type = 'scatter',
+            mode = 'markers',
+            marker = list(size = 8, color = "black", symbol = "circle-open"),
+            hovertext = "No effort data",
+            hoverinfo = "x+text",
+            name = "No effort data"
+          ) %>%
+          layout(
+            title = list(
+              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              font = list(family = "Arial Black", size = 15),
+              xanchor = "center",
+              yanchor = "top",
+              pad = list(t = 30) # leaves room for the toolbar above
+            ),
+            margin = list(t = 85),
+            xaxis = list(title = "Year"),
+            yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
+            showlegend = TRUE,
+            legend = list(orientation = "h", y = -0.25)
+            #legend = list(title = list(text = "Reported as:"))
           )
-        
       } else {
         species_data <- cbc_long %>% filter(Species == input$species)
-        
+
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
-          mutate(Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
-                 Count_Week = case_when(
-                   Count == -1 ~ "Count Week",
-                   is.na(total_hours) ~ "Missing Survey Data",
-                   .default = "Count Day"))
-        
+          mutate(
+            Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
+            Count_Week = case_when(
+              Count == -1 ~ "Count Week",
+              is.na(total_hours) ~ "Missing Survey Data",
+              .default = "Count Day"
+            )
+          )
+
         # Create interactive plot
-          # for y-axis scale
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-          
-          if (y_max == 0) {
-            y_min <- -0.05  # or some small fixed value
-            y_max <- 0.5   # small positive value to create visible range
-          } else {
-            y_min <- -0.05 * y_max
-            y_max <- max(species_data$Count_Plot, na.rm = TRUE)*1.1
-          }
-        
-          plot_ly(type = 'scatter', mode = 'markers') %>% 
-            add_trace(data = filter(species_data, Count_Week != "Missing Survey Data"),
-                      x = ~Year,
-                      y = ~Count_Plot,
-                      marker = list(size = 8,
-                                    symbol = ~case_when(
-                                      Count_Week == "Count Week" ~ "circle",
-                                      Count_Week == "Count Day" ~ "circle",
-                                      Count_Week == "Missing Survey Data" ~ "None"),
-                                    color = ~case_when(
-                                      Count_Week == "Count Week" ~ "red",
-                                      Count_Week == "Count Day" ~ "#1f77b4",
-                                      Count_Week == "Missing Survey Data" ~ "black"))) %>%
-            add_trace(data = filter(species_data, Count_Week == "Missing Survey Data"),
-                      x = ~Year,
-                      y = ~Count_Plot,
-                      marker = list(size = 8, color = "black", symbol = "circle-open")) %>%
-            add_lines(data = filter(species_data, Count_Week != "Missing Survey Data"),
-                      x = ~Year,
-                      y = ~Count_Plot,
-                      line = list(color = 'grey')) %>% 
-            layout(title = list(text = paste("Annual", input$Species, "Observations per Survey Hour"),
-                                font = list(family = "Arial Black"),
-                                xanchor = "center", yanchor = "top",
-                                pad = list(t = 1)),
-                   xaxis = list(title = "Year"),
-                   yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
-                   showlegend = FALSE)
+        # for y-axis scale
+        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
+
+        if (y_max == 0) {
+          y_min <- -0.05 # or some small fixed value
+          y_max <- 0.5 # small positive value to create visible range
+        } else {
+          y_min <- -0.05 * y_max
+          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
+        }
+
+        plot_ly(type = 'scatter', mode = 'markers') %>%
+          add_trace(
+            data = filter(species_data, Count_Week != "Missing Survey Data"),
+            x = ~Year,
+            y = ~Count_Plot,
+            marker = list(
+              size = 8,
+              symbol = ~ case_when(
+                Count_Week == "Count Week" ~ "circle",
+                Count_Week == "Count Day" ~ "circle",
+                Count_Week == "Missing Survey Data" ~ "None"
+              ),
+              color = ~ case_when(
+                Count_Week == "Count Week" ~ "red",
+                Count_Week == "Count Day" ~ "#1f77b4",
+                Count_Week == "Missing Survey Data" ~ "black"
+              )
+            )
+          ) %>%
+          add_trace(
+            data = filter(species_data, Count_Week == "Missing Survey Data"),
+            x = ~Year,
+            y = 0, # placeholder position only; the rate itself is unknown
+            hovertext = "No effort data",
+            hoverinfo = "x+text",
+            marker = list(size = 8, color = "black", symbol = "circle-open")
+          ) %>%
+          add_lines(
+            data = filter(species_data, Count_Week != "Missing Survey Data"),
+            x = ~Year,
+            y = ~Count_Plot,
+            line = list(color = 'grey')
+          ) %>%
+          layout(
+            title = list(
+              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              font = list(family = "Arial Black", size = 15),
+              xanchor = "center",
+              yanchor = "top",
+              pad = list(t = 30) # leaves room for the toolbar above
+            ),
+            margin = list(t = 85),
+            xaxis = list(title = "Year"),
+            yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
+            showlegend = FALSE
+          )
       }
     }
-
-    
   })
-  
+
   output$effortPlot <- renderPlotly({
-    
     # Determine which effort metric to plot
     effort_data <- effort_long %>% filter(effort_type == input$effort_type)
-    
+
     # for y-axis scale
     y_max <- max(effort_data$Value, na.rm = TRUE)
-    
+
     if (y_max == 0) {
-      y_min <- -0.05  # or some small fixed value
-      y_max <- 0.5   # small positive value to create visible range
+      y_min <- -0.05 # or some small fixed value
+      y_max <- 0.5 # small positive value to create visible range
     } else {
       y_min <- -0.05 * y_max
-      y_max <- max(effort_data$Value, na.rm = TRUE)*1.1
+      y_max <- max(effort_data$Value, na.rm = TRUE) * 1.1
     }
-    
+
     # Create interactive plot
     suppressWarnings({
-      plot_ly(type = 'scatter', mode = 'markers') %>% 
-        add_trace(data = effort_data,
-                  x = ~Year,
-                  y = ~Value,
-                  marker = list(size = 8,
-                                color = "#1f77b4")) %>%
-        add_trace(data = filter(effort_data, is.na(Value)),
-                  x = ~Year,
-                  y = 0,
-                  marker = list(size = 8, color = "black", symbol = "circle-open")) %>%
-        add_lines(data = effort_data,
-                  x = ~Year,
-                  y = ~Value,
-                  line = list(color = 'grey'),
-                  connectgaps = TRUE) %>% 
-        layout(title = list(text = paste("Annual Search Effort:", input$effort_type),
-                            font = list(family = "Arial Black"),
-                            xanchor = "center", yanchor = "top",
-                            pad = list(t = 1)),
-               xaxis = list(title = "Year", range = c(min(effort_data$Year)-2, max(effort_data$Year)+2)),
-               yaxis = list(title = paste(input$effort_type), range = c(y_min, y_max)),
-               showlegend = FALSE)
+      plot_ly(type = 'scatter', mode = 'markers') %>%
+        add_trace(
+          data = effort_data,
+          x = ~Year,
+          y = ~Value,
+          marker = list(size = 8, color = "#1f77b4")
+        ) %>%
+        add_trace(
+          data = filter(effort_data, is.na(Value)),
+          x = ~Year,
+          y = 0,
+          marker = list(size = 8, color = "black", symbol = "circle-open")
+        ) %>%
+        add_lines(
+          data = effort_data,
+          x = ~Year,
+          y = ~Value,
+          line = list(color = 'grey'),
+          connectgaps = TRUE
+        ) %>%
+        layout(
+          title = list(
+            text = paste0("Annual Search Effort<br>", input$effort_type),
+            font = list(family = "Arial Black", size = 15),
+            xanchor = "center",
+            yanchor = "top",
+            pad = list(t = 30) # leaves room for the toolbar above
+          ),
+            margin = list(t = 85),
+          xaxis = list(
+            title = "Year",
+            range = c(min(effort_data$Year) - 2, max(effort_data$Year) + 2)
+          ),
+          yaxis = list(
+            title = paste(input$effort_type),
+            range = c(y_min, y_max)
+          ),
+          showlegend = FALSE
+        ) %>%
+        chart_tools(paste("fairbanks-cbc", input$effort_type))
     })
-    
   })
-  
+
   output$redPointNote <- renderUI({
     species_data <- cbc_long %>%
       filter(Species == input$species, Count == -1)
-    
+
     if (nrow(species_data) > 0) {
-      tags$p("Red points denote years where this species was observed during count week, but not on the official count day.")
+      tags$p(
+        "Red points denote years where this species was observed during count week, but not on the official count day."
+      )
     } else {
       NULL
     }
   })
-  
+
   output$redpollNote <- renderUI({
     if (input$species == "Redpoll") {
-      tags$p("In July 2024, the American Ornithological Society announced the lumping of the Hoary Redpoll into the Common Redpoll. Thus, prior CBC records have been lumped into a combined total. Click on the defunct species names to toggle prior reporting breakdowns.")
+      tags$p(
+        "In July 2024, the American Ornithological Society announced the lumping of the Hoary Redpoll into the Common Redpoll. Thus, prior CBC records have been lumped into a combined total. Click on the defunct species names to toggle prior reporting breakdowns."
+      )
     } else {
       NULL
     }
   })
-  
+
   output$obseffortNote <- renderUI({
     if (input$data_type == "Count/Survey Hours") {
       tags$p("Unfilled points denote years search effort data is missing.")
@@ -431,15 +679,15 @@ server <- function(input, output, session) {
       NULL
     }
   })
-  
+
   output$effortNote <- renderUI({
-      tags$p("Unfilled points denote years search effort data is missing.")
+    tags$p("Unfilled points denote years search effort data is missing.")
   })
-  
+
   observeEvent(input$link_to_releases, {
     updateTabItems(session, inputId = "tabs", "releases")
   })
-  
+
   observeEvent(input$link_to_obs, {
     updateTabItems(session, inputId = "tabs", "obs")
   })
