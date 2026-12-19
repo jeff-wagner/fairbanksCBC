@@ -70,11 +70,8 @@ for (i in unique(cbc_long$Species)) {
   cbc_long[cbc_long$Species == i, "total_hours"] <- effort_hours$Value
 }
 
-cbc_long$Count_total_hours <- ifelse(
-  is.na(cbc_long$Count / cbc_long$total_hours),
-  0,
-  cbc_long$Count / cbc_long$total_hours
-)
+# Years without effort data stay NA so they are never mistaken for true zeros
+cbc_long$Count_total_hours <- cbc_long$Count / cbc_long$total_hours
 
 # Redpoll species for joint plotting
 redpoll_species <- c(
@@ -392,6 +389,19 @@ server <- function(input, output, session) {
             #legendgrouptitle = list(text = "Reported as:"),
             visible = "legendonly"
           ) %>%
+          # Mark years without effort data, as on the single-species chart
+          add_trace(
+            data = species_data %>%
+              filter(Species == "Redpoll", is.na(total_hours)),
+            x = ~Year,
+            y = 0,
+            type = 'scatter',
+            mode = 'markers',
+            marker = list(size = 8, color = "black", symbol = "circle-open"),
+            hovertext = "No effort data",
+            hoverinfo = "x+text",
+            name = "No effort data"
+          ) %>%
           layout(
             title = list(
               text = paste(
@@ -457,7 +467,9 @@ server <- function(input, output, session) {
           add_trace(
             data = filter(species_data, Count_Week == "Missing Survey Data"),
             x = ~Year,
-            y = ~Count_Plot,
+            y = 0, # placeholder position only; the rate itself is unknown
+            hovertext = "No effort data",
+            hoverinfo = "x+text",
             marker = list(size = 8, color = "black", symbol = "circle-open")
           ) %>%
           add_lines(
@@ -470,7 +482,7 @@ server <- function(input, output, session) {
             title = list(
               text = paste(
                 "Annual",
-                input$Species,
+                input$species,
                 "Observations per Survey Hour"
               ),
               font = list(family = "Arial Black"),
