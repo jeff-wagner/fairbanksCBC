@@ -22,6 +22,8 @@ options(scipen = 4)
 cbc_data <- read.csv("./data/cbc_data_counts.csv", check.names = FALSE) # bird counts
 cbc_effort <- read.csv("./data/cbc_data_effort.csv", check.names = FALSE) # search effort
 
+species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
+
 # Add row for lumped redpolls
 redpolls <- cbc_data %>%
   filter(
@@ -196,7 +198,8 @@ ui <- dashboardPage(
             shinycssloaders::withSpinner(color = "green"),
           uiOutput("redPointNote"),
           uiOutput("redpollNote"),
-          uiOutput("obseffortNote")
+          uiOutput("obseffortNote"),
+          uiOutput("speciesCard")
         )
       ),
 
@@ -250,6 +253,11 @@ server <- function(input, output, session) {
   compareServer("compare", cbc_long)
 
   changesServer("changes", cbc_long)
+
+  all_records <- species_records(cbc_long)
+  output$speciesCard <- renderUI({
+    species_card(input$species, species_info, all_records)
+  })
 
   output$cbcPlot <- renderPlotly({
     # Determine which dataset to plot
