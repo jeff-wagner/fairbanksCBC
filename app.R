@@ -109,6 +109,7 @@ ui <- dashboardPage(
       ),
       menuItem("Home", tabName = "home", icon = icon("house")),
       menuItem("Year in Review", tabName = "review", icon = icon("calendar-check")),
+      menuItem("What to Look For", tabName = "watch", icon = icon("binoculars")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
       menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
@@ -220,6 +221,7 @@ ui <- dashboardPage(
       ),
       tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
       tabItem(tabName = "records", recordsUI("records")),
+      tabItem(tabName = "watch", watchUI("watch", max(cbc_long$Year) + 1)),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
@@ -238,6 +240,8 @@ server <- function(input, output, session) {
     updateSelectInput(session, "species", selected = clicked_species())
     updateTabItems(session, inputId = "tabs", "obs")
   })
+
+  watchServer("watch", cbc_long)
 
   output$cbcPlot <- renderPlotly({
     # Determine which dataset to plot
