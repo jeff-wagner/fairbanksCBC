@@ -110,6 +110,7 @@ ui <- dashboardPage(
       menuItem("Home", tabName = "home", icon = icon("house")),
       menuItem("Year in Review", tabName = "review", icon = icon("calendar-check")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
+      menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
       menuItem(
         "Release Notes",
@@ -218,6 +219,7 @@ ui <- dashboardPage(
         )
       ),
       tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
+      tabItem(tabName = "records", recordsUI("records")),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
@@ -229,6 +231,13 @@ server <- function(input, output, session) {
     sidebarMenu()
   })
   reviewServer("review", cbc_long, effort_long)
+
+  # Clicking a species in the records table opens its graph
+  clicked_species <- recordsServer("records", cbc_long)
+  observeEvent(clicked_species(), {
+    updateSelectInput(session, "species", selected = clicked_species())
+    updateTabItems(session, inputId = "tabs", "obs")
+  })
 
   output$cbcPlot <- renderPlotly({
     # Determine which dataset to plot
