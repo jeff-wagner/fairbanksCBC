@@ -199,6 +199,14 @@ ui <- dashboardPage(
           uiOutput("redPointNote"),
           uiOutput("redpollNote"),
           uiOutput("obseffortNote"),
+          div(
+            class = "cbc-actions",
+            downloadButton("download_species", "Download data (CSV)"),
+            span(
+              class = "cbc-note",
+              "To save a graph as an image, use the camera button above it."
+            )
+          ),
           uiOutput("speciesCard")
         )
       ),
@@ -221,7 +229,8 @@ ui <- dashboardPage(
           12,
           plotlyOutput("effortPlot") %>%
             shinycssloaders::withSpinner(color = "green"),
-          uiOutput("effortNote")
+          uiOutput("effortNote"),
+          downloadButton("download_effort", "Download all effort data (CSV)")
         )
       ),
       tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
@@ -259,7 +268,32 @@ server <- function(input, output, session) {
     species_card(input$species, species_info, all_records)
   })
 
+  output$download_species <- csv_download(
+    function() input$species,
+    function() {
+      species <- if (input$species == "Redpoll") redpoll_species else input$species
+      cbc_long %>%
+        filter(Species %in% species) %>%
+        transmute(
+          Species,
+          Year,
+          CountWeekOnly = Count == -1,
+          Count = ifelse(Count == -1, 0, Count),
+          SurveyHours = total_hours,
+          CountPerHour = Count / total_hours
+        )
+    }
+  )
+  output$download_effort <- csv_download(
+    function() "search-effort",
+    function() pivot_wider(effort_long, names_from = effort_type, values_from = Value)
+  )
+
   output$cbcPlot <- renderPlotly({
+    chart_tools(species_plot(), paste("fairbanks-cbc", input$species))
+  })
+
+  species_plot <- reactive({
     # Determine which dataset to plot
     if (input$data_type == "Raw Count") {
       # Determine which species to plot
@@ -586,7 +620,8 @@ server <- function(input, output, session) {
             range = c(y_min, y_max)
           ),
           showlegend = FALSE
-        )
+        ) %>%
+        chart_tools(paste("fairbanks-cbc", input$effort_type))
     })
   })
 
