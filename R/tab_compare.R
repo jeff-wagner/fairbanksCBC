@@ -91,7 +91,9 @@ compareServer <- function(id, cbc_long) {
       species <- intersect(input$species, names(used))
       req(length(species) == length(input$species))
       y_title <- if (per_hour()) "Birds per survey hour" else "Birds counted"
-      one <- function(s, p = plot_ly()) {
+      separate <- input$layout == "separate" && length(species) > 1
+      height <- if (separate) 60 + 190 * length(species) else 460
+      one <- function(s, p = plot_ly(height = height)) {
         add_trace(
           p,
           data = d[d$Species == s, ],
@@ -105,7 +107,6 @@ compareServer <- function(id, cbc_long) {
           hovertemplate = if (per_hour()) "%{y:.2f}" else "%{y:,}"
         )
       }
-      separate <- input$layout == "separate" && length(species) > 1
       if (separate) {
         p <- subplot(
           lapply(species, function(s) {
@@ -123,12 +124,11 @@ compareServer <- function(id, cbc_long) {
         ) %>%
           layout(
             showlegend = FALSE,
-            height = 60 + 190 * length(species),
             title = list(text = y_title, font = list(size = 14)),
             margin = list(t = 60)
           )
       } else {
-        p <- Reduce(function(p, s) one(s, p), species, plot_ly(height = 460)) %>%
+        p <- Reduce(function(p, s) one(s, p), species, plot_ly(height = height)) %>%
           layout(
             yaxis = list(title = y_title, rangemode = "tozero", gridcolor = "#e7e7e7"),
             showlegend = TRUE,

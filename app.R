@@ -106,7 +106,7 @@ ui <- function(request) dashboardPage(
         href = 'https://arcticaudubon.org',
         tags$img(
           src = 'https://images.squarespace-cdn.com/content/v1/5a8fbea11aef1d984ca0fd28/ced25897-faeb-491b-a089-d75ad52cea2b/Circle+logo+bold.png?format=1500w',
-          width = "290",
+          style = "width: 100%; max-width: 280px;"
         )
       ),
       menuItem("Home", tabName = "home", icon = icon("house")),
@@ -133,18 +133,24 @@ ui <- function(request) dashboardPage(
         "<br>"
       )),
       HTML(paste0(
-        "<div style='position: absolute; bottom: 10px; width: 100%; text-align: center;'>",
+        "<div style='width: 100%; text-align: center;'>",
         "<script>",
         "var today = new Date();",
         "var yyyy = today.getFullYear();",
         "</script>",
-        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p>"
+        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p></div>"
       ))
     )
   ),
   dashboardBody(
     tags$head(
       tags$link(rel = "stylesheet", type = "text/css", href = "custom.css"),
+      # On phones, close the menu after a tab is chosen
+      tags$script(HTML(
+        "$(document).on('click', '.sidebar-menu a[data-toggle=tab]', function() {
+          if (window.innerWidth < 768) $('body').removeClass('sidebar-open');
+        });"
+      )),
       # Analytics tag is kept out of version control; skip it if absent
       if (file.exists("www/google-analytics.html")) {
         includeHTML("www/google-analytics.html")
@@ -370,12 +376,13 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste("Annual", input$species, "Raw Observations"),
-              font = list(family = "Arial Black"),
+              text = paste0(input$species, "<br>Annual Raw Count"),
+              font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
-              pad = list(t = 1)
+              pad = list(t = 30) # leaves room for the toolbar above
             ),
+            margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count", range = c(y_min, y_max)),
             showlegend = TRUE
@@ -417,12 +424,13 @@ server <- function(input, output, session) {
         ) %>%
           layout(
             title = list(
-              text = paste("Annual", input$species, "Raw Observations"),
-              font = list(family = "Arial Black"),
+              text = paste0(input$species, "<br>Annual Raw Count"),
+              font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
-              pad = list(t = 1)
+              pad = list(t = 30) # leaves room for the toolbar above
             ),
+            margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count", range = c(y_min, y_max)),
             showlegend = FALSE
@@ -494,16 +502,13 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste(
-                "Annual",
-                input$species,
-                "Observations per Survey Hour"
-              ),
-              font = list(family = "Arial Black"),
+              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
-              pad = list(t = 1)
+              pad = list(t = 30) # leaves room for the toolbar above
             ),
+            margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
             showlegend = TRUE
@@ -570,16 +575,13 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste(
-                "Annual",
-                input$species,
-                "Observations per Survey Hour"
-              ),
-              font = list(family = "Arial Black"),
+              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
-              pad = list(t = 1)
+              pad = list(t = 30) # leaves room for the toolbar above
             ),
+            margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
             showlegend = FALSE
@@ -627,12 +629,13 @@ server <- function(input, output, session) {
         ) %>%
         layout(
           title = list(
-            text = paste("Annual Search Effort:", input$effort_type),
-            font = list(family = "Arial Black"),
+            text = paste0("Annual Search Effort<br>", input$effort_type),
+            font = list(family = "Arial Black", size = 15),
             xanchor = "center",
             yanchor = "top",
-            pad = list(t = 1)
+            pad = list(t = 30) # leaves room for the toolbar above
           ),
+            margin = list(t = 85),
           xaxis = list(
             title = "Year",
             range = c(min(effort_data$Year) - 2, max(effort_data$Year) + 2)
