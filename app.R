@@ -385,7 +385,8 @@ server <- function(input, output, session) {
             margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count", range = c(y_min, y_max)),
-            showlegend = TRUE
+            showlegend = TRUE,
+            legend = list(orientation = "h", y = -0.25)
             #legend = list(title = list(text = "Reported as:"))
           )
       } else {
@@ -511,7 +512,8 @@ server <- function(input, output, session) {
             margin = list(t = 85),
             xaxis = list(title = "Year"),
             yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
-            showlegend = TRUE
+            showlegend = TRUE,
+            legend = list(orientation = "h", y = -0.25)
             #legend = list(title = list(text = "Reported as:"))
           )
       } else {

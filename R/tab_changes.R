@@ -24,7 +24,7 @@ changesUI <- function(id) {
     uiOutput(ns("no_ratio")),
     p(
       class = "cbc-note",
-      "Grey bars are changes small enough, or erratic enough, that they could be ordinary year-to-year variation (Wilcoxon rank-sum test, p of 0.05 or more). With about 30 species tested, one or two coloured bars could still be down to chance. Only species found in at least 5 counts of either period are included. Birds per hour is a simple correction: it mixes field and feeder hours and does not account for weather or observer skill."
+      "Gray bars are changes small enough, or erratic enough, that they could be ordinary year-to-year variation (Wilcoxon rank-sum test, p of 0.05 or more). With about 30 species tested, one or two colored bars could still be down to chance. Only species found in at least 5 counts of either period are included. Birds per hour is a simple correction: it mixes field and feeder hours and does not account for weather or observer skill."
     )
   )
 }
@@ -58,7 +58,7 @@ changesServer <- function(id, cbc_long) {
       styles <- list(
         Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = MUTED_COLOR
       )
-      p <- plot_ly(height = 90 + 22 * nrow(d))
+      p <- plot_ly(height = 160 + 22 * nrow(d))
       for (g in names(styles)) {
         part <- d[d$Change == g, ]
         if (nrow(part)) {
@@ -75,7 +75,7 @@ changesServer <- function(id, cbc_long) {
           barmode = "overlay",
           bargap = 0.35,
           xaxis = list(
-            title = "Birds per hour, latest vs. earlier",
+            title = "Latest vs. earlier",
             tickvals = ticks,
             ticktext = ifelse(
               ticks == 0, "Same",
@@ -88,7 +88,7 @@ changesServer <- function(id, cbc_long) {
             categoryorder = "array", categoryarray = levels(d$Species)
           ),
           legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom"),
-          margin = list(t = 60)
+          margin = list(t = 105)
         ) %>%
         chart_tools("increasing-decreasing")
     })
