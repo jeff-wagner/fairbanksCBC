@@ -8,11 +8,8 @@ format_number <- function(x, digits = 0) {
   )
 }
 
-# Trend lines on the species graphs start here at the earliest
-TREND_START <- 1995
-
 # The trend in words, below the graph
-trend_note <- function(trend, field_only) {
+trend_note <- function(trend) {
   if (is.null(trend)) {
     return(tags$p("No trend is shown because this species was found in fewer than 10 of these counts."))
   }
@@ -30,8 +27,7 @@ trend_note <- function(trend, field_only) {
     ),
     tags$p(
       class = "cbc-note",
-      "Dashed line: average trend. Shading: 95% confidence interval.",
-      if (!field_only) "Includes birds at feeders, so more feeder watchers can look like an increase."
+      "Dashed line: average trend. Shading: 95% interval."
     )
   )
 }

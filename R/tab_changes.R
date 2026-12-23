@@ -4,27 +4,10 @@ changesUI <- function(id) {
   ns <- NS(id)
   tagList(
     h2("Changes in All Species"),
-    p("Which birds have we been finding more or less often lately? This compares the number of birds per field hour in the latest 10 counts with an earlier set of 10 counts. For the year-by-year trend of a single bird, use the One Species tab."),
-    fluidRow(
-      column(4, selectInput(
-        ns("baseline"), "Compare the Latest 10 Counts With",
-        c(
-          "The 10 counts before them" = "previous",
-          "The first 10 counts with field hours" = "earliest"
-        )
-      )),
-      column(4, selectInput(
-        ns("birds"), "Birds to Include",
-        c(
-          "All birds, field and feeder" = "all",
-          "Field birds only (2003 on)" = "field"
-        )
-      )),
-      column(
-        4,
-        class = "cbc-actions",
-        downloadButton(ns("download"), "Download table (CSV)")
-      )
+    p("Which birds have we been finding more or less often lately? This compares the number of birds per field hour in the latest 10 counts with the 10 before them. Birds at feeders are left out. For the year-by-year trend of a single bird, use the One Species tab."),
+    div(
+      class = "cbc-actions",
+      downloadButton(ns("download"), "Download table (CSV)")
     ),
     plotlyOutput(ns("plot"), height = "auto"),
     uiOutput(ns("no_ratio")),
@@ -35,19 +18,15 @@ changesUI <- function(id) {
     more_info(
       "About these changes",
       "The test allows for how many species are compared, so at most about 1 in 20 colored bars should be a false alarm.",
-      "More feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Choose field birds only to avoid that.",
       "Birds per field hour does not account for weather or observer skill, and runs of good or bad years make the intervals somewhat too narrow. Read this as a guide, not proof of a population change.",
       "Only species found in at least 5 counts of either period are included. Some intervals continue past the edge of the graph."
     )
   )
 }
 
-changesServer <- function(id, cbc_long, field_long) {
+changesServer <- function(id, field_long) {
   moduleServer(id, function(input, output, session) {
-    changes <- reactive(species_changes(
-      if (input$birds == "field") field_long else cbc_long,
-      input$baseline
-    ))
+    changes <- reactive(species_changes(field_long))
 
     output$plot <- renderPlotly({
       d <- changes()
@@ -116,10 +95,9 @@ changesServer <- function(id, cbc_long, field_long) {
         chart_style(
           "Latest and earlier counts",
           paste0(
-            if (input$birds == "field") "Field birds" else "Birds",
-            " per field hour, ", span("late"), " vs. ", span("early")
+            "Birds per field hour, ", span("late"), " vs. ", span("early")
           ),
-          paste("increasing-decreasing", input$birds),
+          "increasing-decreasing",
           legend = "top"
         )
     })
@@ -140,7 +118,7 @@ changesServer <- function(id, cbc_long, field_long) {
     })
 
     output$download <- csv_download(
-      function() paste("changes-vs", input$baseline, input$birds),
+      function() "changes-in-all-species",
       function() {
         d <- changes()
         data.frame(

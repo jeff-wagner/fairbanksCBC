@@ -34,7 +34,7 @@ compareUI <- function(id, species) {
       column(3, selectInput(
         ns("metric"), "Data Type", c(
           "Raw Count" = "Raw Count",
-          "Count/Field Hour" = "Count/Survey Hours"
+          "Birds/Field Hour (2003 on)" = "Field Birds"
         )
       )),
       column(3, selectInput(
@@ -45,7 +45,7 @@ compareUI <- function(id, species) {
     plotlyOutput(ns("plot"), height = "auto"),
     p(
       class = "cbc-note",
-      "Separate graphs each have their own scale. Gaps in per-hour lines are years without field hours. Birds seen only in count week are shown as 0."
+      "Separate graphs each have their own scale. Per-hour graphs leave out birds at feeders. Birds seen only in count week are shown as 0."
     ),
     div(
       class = "cbc-actions",
@@ -58,7 +58,7 @@ compareUI <- function(id, species) {
   )
 }
 
-compareServer <- function(id, cbc_long) {
+compareServer <- function(id, cbc_long, field_long) {
   moduleServer(id, function(input, output, session) {
     lapply(names(COMPARE_GROUPS), function(g) {
       observeEvent(input[[g]], {
@@ -73,10 +73,11 @@ compareServer <- function(id, cbc_long) {
       slots(assign_slots(isolate(slots()), input$species))
     }, priority = 10)
 
-    per_hour <- reactive(input$metric == "Count/Survey Hours")
+    per_hour <- reactive(input$metric == "Field Birds")
     chosen <- reactive({
       validate(need(length(input$species) > 0, "Choose at least one species."))
-      d <- cbc_long[cbc_long$Species %in% input$species, ]
+      d <- if (per_hour()) field_long else cbc_long
+      d <- d[d$Species %in% input$species, ]
       d$Value <- pmax(d$Count, 0)
       if (per_hour()) {
         d$Value <- d$Value / d$field_hours

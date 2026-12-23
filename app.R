@@ -47,11 +47,9 @@ dropdown_species <- c(
     setdiff(unique(cbc_long$Species), c(redpoll_species, total_label))
   ))
 )
-# The values stay as they were so that old shared links still work
 dropdown_datatype <- c(
   "Raw Count" = "Raw Count",
-  "Count/Field Hour" = "Count/Survey Hours",
-  "Field Birds/Field Hour (2003 on)" = "Field Birds"
+  "Birds/Field Hour (2003 on)" = "Field Birds"
 )
 
 # Plain names for the effort measures; the values match the data file
@@ -266,9 +264,9 @@ server <- function(input, output, session) {
 
   watchServer("watch", cbc_long)
 
-  compareServer("compare", cbc_long)
+  compareServer("compare", cbc_long, field_long)
 
-  changesServer("changes", cbc_long, field_long)
+  changesServer("changes", field_long)
 
   areasServer("areas", areas$birds, areas$shapes)
 
@@ -319,7 +317,6 @@ server <- function(input, output, session) {
     review = "review-year",
     one = c("species", "data_type"),
     compare = c("compare-species", "compare-metric", "compare-layout"),
-    changes = c("changes-baseline", "changes-birds"),
     areas = c("areas-species", "areas-show"),
     records = "records-rare",
     effort = "effort_type"
@@ -338,15 +335,21 @@ server <- function(input, output, session) {
       updateTabsetPanel(session, "species_tab", state$input$tabs)
       updateTabItems(session, "tabs", "obs")
     }
+    # Links to the former per-hour graphs, which included birds at feeders, open
+    # the field birds graphs
+    if (isTRUE(state$input$data_type == "Count/Survey Hours")) {
+      updateSelectInput(session, "data_type", selected = "Field Birds")
+    }
+    if (isTRUE(state$input[["compare-metric"]] == "Count/Survey Hours")) {
+      updateSelectInput(session, "compare-metric", selected = "Field Birds")
+    }
   })
 
-  # Trend line for the per-hour graphs; NULL if there is too little to go on
+  # Trend line for the per-hour graph; NULL if there is too little to go on
   trend <- reactive({
-    if (input$data_type == "Raw Count") {
-      return(NULL)
+    if (input$data_type == "Field Birds") {
+      species_trend(field_long[field_long$Species == input$species, ])
     }
-    rates <- if (input$data_type == "Field Birds") field_long else cbc_long
-    species_trend(rates[rates$Species == input$species, ], from = TREND_START)
   })
 
   output$cbcPlot <- renderPlotly({
@@ -354,15 +357,10 @@ server <- function(input, output, session) {
     data <- if (field_only) field_long else cbc_long
     # Birds seen only in count week (-1) are drawn at 0 and marked
     data$Value <- pmax(data$Count, 0)
-    if (input$data_type != "Raw Count") {
+    if (field_only) {
       data$Value <- data$Value / data$field_hours
     }
-    measure <- switch(
-      input$data_type,
-      "Raw Count" = "Birds counted",
-      "Field Birds" = "Field birds per field hour",
-      "Birds per field hour"
-    )
+    measure <- if (field_only) "Birds per field hour" else "Birds counted"
     parts <- if (input$species == "Redpoll") setdiff(redpoll_species, "Redpoll")
     species_chart(data, input$species, measure, trend(), parts)
   })
@@ -375,8 +373,8 @@ server <- function(input, output, session) {
   })
 
   output$trendNote <- renderUI({
-    if (input$data_type != "Raw Count") {
-      trend_note(trend(), input$data_type == "Field Birds")
+    if (input$data_type == "Field Birds") {
+      trend_note(trend())
     }
   })
 
@@ -393,7 +391,7 @@ server <- function(input, output, session) {
 
   output$fieldNote <- renderUI({
     if (input$data_type == "Field Birds") {
-      tags$p(class = "cbc-note", "Birds seen only in count week are shown as 0.")
+      tags$p(class = "cbc-note", "Birds at feeders are left out. Birds seen only in count week are shown as 0.")
     }
   })
 

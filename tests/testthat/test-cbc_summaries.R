@@ -137,7 +137,6 @@ test_that("species trends need 10 counts with birds, and skip gaps in effort", {
   d$Count <- 4
   d$field_hours[1:5] <- NA
   expect_equal(species_trend(d)$line$Year, 2006:2020)
-  expect_null(species_trend(d, from = 2015))
 })
 
 test_that("ratios are put into words", {

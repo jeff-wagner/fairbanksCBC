@@ -140,8 +140,8 @@ add_trend <- function(p, trend) {
     )
 }
 
-# Yearly graph for one species. `data` has Species, Year, Count and Value, where
-# Value is NA in years without field hours. `parts` are the names redpolls were
+# Yearly graph for one species. `data` has Species, Year, Count and Value,
+# the number to draw. `parts` are the names redpolls were
 # reported under; they start hidden, and a click on the legend shows them.
 species_chart <- function(data, species, measure, trend = NULL, parts = NULL) {
   main <- data[data$Species == species, ]
@@ -157,11 +157,9 @@ species_chart <- function(data, species, measure, trend = NULL, parts = NULL) {
     )
   }
   count_week <- main$Year[main$Count %in% -1]
-  missing <- main$Year[is.na(main$Value)]
-  explain <- length(c(trend, parts, count_week, missing)) > 0
+  explain <- length(c(trend, parts, count_week)) > 0
   p %>%
     mark_years(count_week, "Count week only", DOWN_COLOR) %>%
-    mark_years(missing, "No field hours", "#8a8a8a", "circle-open") %>%
     plotly::layout(
       hovermode = "x unified",
       xaxis = year_axis(),

@@ -181,10 +181,9 @@ rate_ratio <- function(count, hours, late) {
   )
 }
 
-# Compare birds per field hour between the latest N counts and an earlier set.
+# Compare birds per field hour between the latest N counts and the N before them.
 # Counts without field hours are skipped.
-species_changes <- function(cbc_long, baseline = c("previous", "earliest")) {
-  baseline <- match.arg(baseline)
+species_changes <- function(cbc_long) {
   data <- identified_species(cbc_long)
   data <- data[!is.na(data$field_hours) & data$field_hours > 0, ]
   data$Birds <- pmax(data$Count, 0, na.rm = TRUE)
@@ -193,11 +192,7 @@ species_changes <- function(cbc_long, baseline = c("previous", "earliest")) {
   n <- ncol(m)
   stopifnot(n >= 2 * RECENT_COUNTS)
   late <- (n - RECENT_COUNTS + 1):n
-  early <- if (baseline == "previous") {
-    late - RECENT_COUNTS
-  } else {
-    seq_len(RECENT_COUNTS)
-  }
+  early <- late - RECENT_COUNTS
 
   # Half the counts in at least one period, so a few stray birds don't
   # show up as a huge percentage change
@@ -256,9 +251,9 @@ assign_slots <- function(previous, selected, n = 4) {
 # true trend about 95% of the time when years were independent, 92% with
 # moderate runs (correlation 0.3) and 87% with strong runs (0.6).
 # Returns NULL if the species was found in fewer than `min_found` counts.
-species_trend <- function(data, from = -Inf, min_found = 10) {
+species_trend <- function(data, min_found = 10) {
   data <- data[
-    data$Year >= from & !is.na(data$field_hours) & data$field_hours > 0,
+    !is.na(data$field_hours) & data$field_hours > 0,
   ]
   data <- data[order(data$Year), ]
   birds <- pmax(data$Count, 0, na.rm = TRUE)

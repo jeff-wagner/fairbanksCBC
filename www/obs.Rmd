@@ -5,8 +5,7 @@ Choose a species to see how many were counted each year. Move the cursor over a 
 <details>
 <summary>Which data type should I choose?</summary>
 <ul>
-<li><strong>Raw Count</strong> is the number of birds counted. The number of volunteers has grown a lot since the count began, so raw counts alone can make a species look as if it is increasing.</li>
-<li><strong>Count/Field Hour</strong> divides the count by the hours spent looking for birds by car, foot, ski, snowshoe or other means. This gives a fairer, though still imperfect, picture of trends. Hours at feeders are left out because they were not recorded every year.</li>
-<li><strong>Field Birds/Field Hour</strong> also leaves out the birds seen at feeders, so more feeder watchers cannot look like more birds. The count sheets have separated them since 2003.</li>
+<li><strong>Raw Count</strong> is the number of birds counted, back to 1964. The number of volunteers has grown a lot since then, so raw counts alone can make a species look as if it is increasing.</li>
+<li><strong>Birds/Field Hour</strong> is the number of birds found in the field for each hour spent looking for them. Birds at feeders are left out, so more feeder watchers cannot look like more birds. It starts in 2003, when the count sheets began to list field and feeder birds separately. Use this one for trends.</li>
 </ul>
 </details>
