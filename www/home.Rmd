@@ -18,6 +18,13 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 $(document).on('click', '.tab-link', function(e) {
   e.preventDefault();
   var tab = $(this).data('tab');
-  $('a[data-value="' + tab + '"]').click();
+  var link = $('a[data-value="' + tab + '"]');
+  link.click();
+  // A sub-tab is inside another page, so open that page too
+  if (!link.closest('.sidebar-menu').length) {
+    var page = link.closest('.tab-pane').attr('id').replace('shiny-tab-', '');
+    $('.sidebar-menu a[data-value="' + page + '"]').click();
+    window.scrollTo(0, 0);
+  }
 });
 </script>

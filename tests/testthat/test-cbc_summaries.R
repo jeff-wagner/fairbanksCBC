@@ -7,8 +7,7 @@ make <- function(species, counts, hours = rep(10, length(years))) {
     Species = species,
     Year = years,
     Count = counts,
-    total_hours = hours,
-    Count_total_hours = counts / hours
+    field_hours = hours
   )
 }
 birds <- rbind(
@@ -63,21 +62,6 @@ test_that("watch list groups by recent frequency", {
   expect_false("Murre" %in% w$Species)
 })
 
-test_that("changes skip counts without effort data", {
-  hours <- c(NA, rep(10, 19), 10)
-  yrs <- 2000:2020
-  d <- data.frame(
-    Species = "Nuthatch",
-    Year = yrs,
-    Count = c(999, rep(1, 10), rep(4, 10)),
-    total_hours = hours
-  )
-  ch <- species_changes(d)
-  expect_equal(ch$Ratio, 4)
-  expect_equal(ch$Change, "Increasing")
-  expect_equal(attr(ch, "early"), c(2001, 2010))
-})
-
 test_that("recent mean needs a full set of previous counts", {
   v <- setNames(1:12, 2001:2012)
   expect_equal(recent_mean(v, 2012), mean(2:11))
@@ -89,4 +73,11 @@ test_that("colour slots stay put when a species is removed", {
   s <- assign_slots(s, c("B", "C"))
   expect_equal(s, c(B = 2, C = 3))
   expect_equal(assign_slots(s, c("B", "C", "D"))[["D"]], 1)
+})
+
+test_that("ratios are put into words", {
+  expect_equal(
+    ratio_words(c(0.6, 1, 1.3, 2.54, 12.2)),
+    c("down 40%", "no change", "up 30%", "2.5 times", "12 times")
+  )
 })

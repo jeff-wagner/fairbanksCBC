@@ -1,10 +1,4 @@
-# Small pieces of UI and chart styling shared by the tabs
-
-# Fixed colour order for species in multi-species charts
-SERIES_COLORS <- c("#257de0", "#f47230", "#00b894", "#f2a600")
-UP_COLOR <- "#257de0"
-DOWN_COLOR <- "#ec4647"
-MUTED_COLOR <- "#c2c2c2"
+# Small pieces of UI shared by the tabs. Chart styling is in charts.R
 
 format_number <- function(x, digits = 0) {
   ifelse(
@@ -14,20 +8,35 @@ format_number <- function(x, digits = 0) {
   )
 }
 
-# Always show the toolbar so people can find the "download as image" button
-chart_tools <- function(p, filename) {
-  plotly::config(
-    p,
-    displaylogo = FALSE,
-    displayModeBar = TRUE,
-    modeBarButtonsToRemove = c(
-      "select2d", "lasso2d", "autoScale2d", "zoomIn2d", "zoomOut2d",
-      "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"
+# The trend in words, below the graph
+trend_note <- function(trend) {
+  if (is.null(trend)) {
+    return(tags$p(
+      class = "cbc-note",
+      "No trend is shown for species found in fewer than 5 of these counts, birds not identified to species, or all birds together. ",
+      methods_link()
+    ))
+  }
+  tagList(
+    tags$p(
+      tags$strong(paste0("Trend, ", trend$From, "\u2013", trend$To, ": ")),
+      paste0(
+        c(
+          "Clear increase" = "clear increase, ",
+          "Clear decrease" = "clear decrease, ",
+          "Likely increase" = "likely increase, ",
+          "Likely decrease" = "likely decrease, ",
+          "Unclear" = "no clear change. Best estimate: "
+        )[[trend$Change]],
+        ratio_words(trend$RatioPerDecade), " per decade (95% interval: ",
+        ratio_words(trend$Low), " to ", ratio_words(trend$High), "), ",
+        chance_words(trend$ProbIncrease), "."
+      )
     ),
-    toImageButtonOptions = list(
-      format = "png",
-      filename = file_slug(filename),
-      scale = 2
+    tags$p(
+      class = "cbc-note",
+      "Dashed line: trend for a typical year. Shading: 95% interval. ",
+      methods_link()
     )
   )
 }
@@ -43,6 +52,23 @@ csv_download <- function(name, data) {
     content = function(file) {
       utils::write.csv(data(), file, row.names = FALSE, na = "")
     }
+  )
+}
+
+# Opens the Modeling Methods sub-tab. The click is handled in www/home.Rmd
+methods_link <- function() {
+  tags$a(
+    href = "#", class = "tab-link", `data-tab` = "methods",
+    "How this is worked out"
+  )
+}
+
+# Details below a chart, closed until clicked. Each item becomes a bullet.
+more_info <- function(title, ...) {
+  tags$details(
+    class = "cbc-note",
+    tags$summary(title),
+    tags$ul(lapply(list(...), tags$li))
   )
 }
 

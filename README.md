@@ -13,24 +13,44 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * Users can explore species observations and search effort measures by year from 1964-present
 * Year in Review: highlights, new highs and notable misses for any count
 * What to Look For: a printable checklist for the next count
-* Compare up to four species, and see which are increasing or decreasing
-* Sortable table of records and rarities
+* Species Observations: graph one species, compare up to four, or see which have changed the most
+* Trends with 95% credible intervals for birds per field hour, from a Bayesian model fitted with [**NIMBLE**](https://r-nimble.org/). The app reads saved results and does not need NIMBLE. The methods are described in the app (`www/methods.Rmd`); update them there if a model changes
+* Count Areas: a map of where each species is found, and how trends differ among the nine areas
+* All-time Species Records: a sortable table of highs, firsts and rarities
 * Data and graph downloads, and shareable links
 * Google Analytics (`www/google-analytics.html`) measures how users interact with the app
+* All figures share one style, set in `R/charts.R`
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)
 
 **Planned Updates**
-
-* Incorporation of spatial observation data (for available years) to display counts and trends by search area
 
 * Count-day weather
 * Count history, and information on taking part
 
 **Yearly Update**
 
-1. Add the new year's column to `data/cbc_data_counts.csv` (use -1 for count week only) and `data/cbc_data_effort.csv`. All tabs pick up the new year from there.
+1. Add the new year's column to `data/cbc_data_counts.csv` and `data/cbc_data_effort.csv`. All tabs pick up the new year from there.
+   * Counts: use -1 for birds seen in count week only, and 0 for birds not seen.
+   * Effort: leave a cell blank if it was not recorded. A 0 means it really was zero.
+   * `parties` and `participants` include feeder watchers, and `total_hours` includes feeder hours.
+   * Per-hour figures use the hours by car, foot, ski/snowshoe and other means, not feeder hours, so check those first.
+   * Add rows for the year to `data/cbc_area_counts.csv` (field and feeder birds in each count area; leave out zeros) and `data/cbc_area_effort.csv` (hours in each area). The field-only figures and the Count Areas map come from these.
+   * If a sheet's total for a species does not match its count areas, use the sum of the areas.
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
-3. Run the tests with `testthat::test_dir("tests/testthat")`.
+3. Refit the species trends with `Rscript data-raw/fit_trends.R` and commit the two files it saves in `data/`. It takes about five minutes and needs the `nimble` and `coda` packages and a C++ compiler ([Rtools](https://cran.r-project.org/bin/windows/Rtools/) on Windows). Refit after any change to counts or field hours since 2003; a test fails until you do.
+4. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
+5. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.
+6. Release a new minor version (see below), then deploy.
+
+**Deploying**
+
+Merging to GitHub does not update the live app. After a release, from an up-to-date `main` in the local app folder:
+
+```
+Rscript -e "rsconnect::deployApp(appId = '01a20f7d-9929-5f9b-907a-3cc69dce67ec', account = 'jeff-wagner', server = 'connect.posit.cloud', appFiles = system('git ls-files', intern = TRUE))"
+```
+
+The `appId` makes this update the existing app rather than create another. Then open the app and check the version number in the sidebar.
 
 **Versions**
 

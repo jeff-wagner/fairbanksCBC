@@ -30,7 +30,7 @@ p {
 .cbc-table, .cbc-tiles, .cbc-card, .dataTables_wrapper { font-family: 'Inter', sans-serif; font-size: 15px; }
 .tab-content { font-family: 'Inter', sans-serif; }
 .tab-content details { margin-bottom: 20px; }
-.tab-content summary { cursor: pointer; margin: 10px 0; font-size: 16px; }
+.tab-content summary { display: list-item; cursor: pointer; margin: 10px 0; font-size: 16px; }
 
 /* Summary tiles */
 .cbc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -53,6 +53,10 @@ p {
   .print-only p, .cbc-note { font-size: 12px; }
 }
 
+.cbc-callout { background: #fff; border: 1px solid #ddd; border-left: 5px solid #3c8dbc; border-radius: 6px; padding: 12px 16px; margin: 0 0 15px; }
+.cbc-callout p { margin: 0; font-size: 16px; }
+.cbc-callout p + p { margin-top: 4px; }
+
 /* Species card */
 .cbc-card { display: flex; flex-wrap: wrap; gap: 20px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin: 15px 0; }
 .cbc-card figure { margin: 0; max-width: 330px; }
@@ -68,3 +72,19 @@ p {
   .tab-content .col-sm-12 { padding-left: 0; padding-right: 0; }
   .tab-content .btn { min-height: 40px; }
 }
+
+/* Sub-tabs, clear of the share button above */
+#species_tab, #releases_tab { margin-top: 12px; }
+
+/* Headings and figures in the same font as the text */
+.content h1, .content h2, .content h3, .content h4, .box-title { font-family: 'Inter', sans-serif !important; }
+.content h2 { font-weight: 600; font-size: 28px; }
+.box-header .box-title { font-weight: 600; font-size: 16px; }
+
+/* Every figure is a white card, like the tiles and species card */
+.content .plotly.html-widget { border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #ddd; margin-bottom: 12px; }
+.content .box .plotly.html-widget { box-shadow: none; margin-bottom: 0; }
+
+/* Modeling methods: readable line length */
+.content [data-value="methods"].tab-pane { max-width: 900px; font-size: 16px; }
+.content [data-value="methods"].tab-pane h3 { font-size: 20px; font-weight: 600; margin-top: 28px; }

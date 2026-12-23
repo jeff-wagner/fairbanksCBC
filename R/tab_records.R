@@ -1,10 +1,10 @@
-# Records & Rarities tab. Returns a reactive with the species row last clicked.
+# All-time Species Records tab. Returns a reactive with the species row last clicked.
 
 recordsUI <- function(id) {
   ns <- NS(id)
   tagList(
-    h2("Records & Rarities"),
-    p("Every species recorded since 1964. Sort by any column: sort \"Count days\" from low to high to find the rarities. Click a row to see that species' graph."),
+    h2("All-time Species Records"),
+    p("How often each species has been found since 1964, when it was first and last seen, and its highest count. Sort by any column: sort \"Count days\" from low to high to find the rarities. Click a row to see that species' graph."),
     div(
       class = "cbc-actions",
       checkboxInput(ns("rare"), "Only species found on 5 or fewer count days"),

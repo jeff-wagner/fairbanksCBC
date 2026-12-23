@@ -1,8 +1,11 @@
 ## Species Observations
 
-Choose a species from the first drop-down menu below to view an interactive graph of annual species counts and trends over time. Move the cursor over a point (or tap it) to view the numerical values for each point. 
+Choose a species to see how many were counted each year. Move the cursor over a point (or tap it) to see its value.
 
-<br>
-
-In the second menu, you may select the type of data you would like to graph — raw counts or count per survey hour. Since the start of the CBC in Fairbanks, there has been a considerable increase in the number of volunteers. As search effort increases, we would also expect to see an increase in the number of bird observations over time, thereby making trends in the raw counts alone potentially misleading. The "Count/Survey Hour" metric addresses this in a simple way by dividing the raw counts by the total number of survey hours, giving a more accurate (though still imperfect) picture of species trends.
-<br><br>
+<details>
+<summary>Which data type should I choose?</summary>
+<ul>
+<li><strong>Raw Count</strong> is the number of birds counted, back to 1964. The number of volunteers has grown a lot since then, so raw counts alone can make a species look as if it is increasing.</li>
+<li><strong>Birds/Field Hour</strong> is the number of birds found in the field for each hour spent looking for them. Birds at feeders are left out, so more feeder watchers cannot look like more birds. It starts in 2003, when the count sheets began to list field and feeder birds separately. Use this one for trends.</li>
+</ul>
+</details>

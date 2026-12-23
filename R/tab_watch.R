@@ -3,7 +3,7 @@
 watchUI <- function(id, next_year) {
   ns <- NS(id)
   tagList(
-    h2(paste("What to Look For:", next_year, "Count")),
+    h2(paste("What to Look For in", next_year)),
     p(
       class = "no-print",
       "Species grouped by how many of the last 10 counts recorded them, on count day or in count week. Print it and take it along!"
@@ -17,6 +17,12 @@ watchUI <- function(id, next_year) {
         icon("print"), "Print checklist"
       ),
       downloadButton(ns("download"), "Download list (CSV)")
+    ),
+    # Printed too, for observers who take the list along
+    div(
+      class = "cbc-callout",
+      p(tags$strong("Log every species you find, whether or not it is listed here.")),
+      p("This is an incomplete checklist of recent, possible and likely birds, based only on the last 10 counts. Common, rare or unexpected, every bird is worth recording.")
     ),
     uiOutput(ns("lists")),
     div(

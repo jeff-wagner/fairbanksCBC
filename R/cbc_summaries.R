@@ -2,7 +2,7 @@
 # Summary calculations shared by the app's tabs.
 #
 # These functions take `cbc_long` (one row per species and count year, with
-# columns Species, Year, Count, total_hours and Count_total_hours). In the raw
+# columns Species, Year, Count and field_hours; see R/cbc_data.R). In the raw
 # data a Count of -1 means "seen during count week but not on count day".
 #
 # Comparisons use the previous N *counts*, not calendar years, because there
@@ -156,51 +156,6 @@ watch_list <- function(cbc_long) {
   out
 }
 
-# Compare average birds per survey hour between the latest N counts and an
-# earlier set. Counts without effort data are skipped.
-species_changes <- function(cbc_long, baseline = c("previous", "earliest")) {
-  baseline <- match.arg(baseline)
-  data <- identified_species(cbc_long)
-  data <- data[!is.na(data$total_hours) & data$total_hours > 0, ]
-  data$Rate <- pmax(data$Count, 0, na.rm = TRUE) / data$total_hours
-  m <- count_matrix(data, "Rate")
-  n <- ncol(m)
-  stopifnot(n >= 2 * RECENT_COUNTS)
-  late <- m[, (n - RECENT_COUNTS + 1):n, drop = FALSE]
-  early <- if (baseline == "previous") {
-    m[, (n - 2 * RECENT_COUNTS + 1):(n - RECENT_COUNTS), drop = FALSE]
-  } else {
-    m[, seq_len(RECENT_COUNTS), drop = FALSE]
-  }
-
-  out <- data.frame(
-    Species = rownames(m),
-    Early = unname(rowMeans(early)),
-    Late = unname(rowMeans(late))
-  )
-  # Half the counts in at least one period, so a few stray birds don't
-  # show up as a huge percentage change
-  out <- out[rowSums(early > 0) >= 5 | rowSums(late > 0) >= 5, ]
-  out$Ratio <- out$Late / out$Early
-  out$P <- vapply(
-    out$Species,
-    function(s) {
-      suppressWarnings(stats::wilcox.test(late[s, ], early[s, ])$p.value)
-    },
-    numeric(1)
-  )
-  out$Change <- ifelse(
-    out$P >= 0.05 | is.na(out$P),
-    "Unclear",
-    ifelse(out$Ratio > 1, "Increasing", "Decreasing")
-  )
-  out <- out[order(-out$Ratio, out$Species), ]
-  rownames(out) <- NULL
-  attr(out, "early") <- range(as.integer(colnames(early)))
-  attr(out, "late") <- range(as.integer(colnames(late)))
-  out
-}
-
 # Keep each species on the same colour slot when others are added or removed
 assign_slots <- function(previous, selected, n = 4) {
   slots <- previous[names(previous) %in% selected]
@@ -208,4 +163,22 @@ assign_slots <- function(previous, selected, n = 4) {
     slots[s] <- setdiff(seq_len(n), slots)[1]
   }
   slots[selected]
+}
+
+# "Increasing", "Decreasing" or "Unclear", from the ends of a 95% interval
+trend_direction <- function(low, high) {
+  ifelse(low > 1, "Increasing", ifelse(high < 1, "Decreasing", "Unclear"))
+}
+
+# A ratio in words: 0.6 is "down 40%", 1.3 is "up 30%", 2.5 is "2.5 times"
+ratio_words <- function(ratio) {
+  percent <- round(100 * (ratio - 1))
+  ifelse(
+    ratio >= 2,
+    paste(ifelse(ratio >= 9.95, round(ratio), sprintf("%.1f", ratio)), "times"),
+    ifelse(
+      percent == 0, "no change",
+      paste0(ifelse(percent > 0, "up ", "down "), abs(percent), "%")
+    )
+  )
 }

@@ -1,0 +1,45 @@
+## Modeling Methods
+
+How the trends and comparisons in this app are worked out.
+
+### The data
+
+* **Counts** come from the published Fairbanks count sheets, 1964 on. There was no 1967 count. Where a sheet's total for a species does not match its count areas, the sum of the areas is used (2003 on).
+* **Field hours** are the hours spent looking for birds by car, foot, ski, snowshoe or other means. Hours watching feeders are left out.
+* **Birds per field hour** is the number of birds found in the field divided by the field hours. Birds at feeders are left out, because their number depends on how many people watch feeders. It starts in 2003, when the sheets began to list field and feeder birds separately. Earlier hours are also missing for about a third of the counts.
+* Birds seen only in count week are treated as 0.
+
+### Trends for each species
+
+*Shown on Species Observations: One Species, and Changes in All Species*
+
+* **Model:** one Bayesian model covers every species. The yearly number of field birds follows a Poisson-lognormal distribution with field hours as an offset. Each species has its own steady percent change per decade, plus year-to-year variation around it.
+* **Runs of good or bad years:** neighboring years are often alike, which can look like a trend. The model allows for this with first-order autoregressive (AR(1)) year effects, and for good or bad years that all species share.
+* **Shared information:** species inform each other about how much, and how persistently, numbers vary from year to year. Each trend is estimated on its own.
+* **Prior for the trends:** normal, centered on no change, with a standard deviation of 1 on the log scale. Before seeing the counts, this puts 95% of trends between one seventh and 7 times as many birds per decade. For species found in few counts the prior matters more, and a narrower one would give smaller changes.
+* **Which species:** those found in at least 5 counts since 2003. All birds together are left out, because redpolls and ravens make up most of the total.
+* **Clear and likely:** a trend is *clear* when its 95% interval leaves out "no change". It is *likely* when the interval just reaches "no change" but there is at least a 95% chance that the change is in that direction.
+* **How well it does:** in 84 simulated sets of counts, the 95% intervals held the true trend 97% of the time, and 91 to 97% of the time for large changes. About 3% of species with no real change were called clear, and another 3% likely. About half of the large changes were clear, so real changes can be missed.
+
+### Trends by count area
+
+*Shown on Count Areas*
+
+* **Model:** each area averages only 7 to 23 field hours a year, too few for a steady estimate on its own. One negative binomial mixed model covers all nine areas, with field hours as an offset. Each area has its own level and its own trend, and all areas share good and bad years.
+* **Shared information:** trends are drawn towards the average of all areas, most strongly where an area has little information. If the areas show nearly the same change, the counts give no sign that they differ.
+* **Which species:** those found in at least half of all the area counts since 2003.
+* **How well it does:** in simulated counts, the 95% intervals held an area's true trend 88 to 98% of the time.
+
+### Reading the 95% intervals
+
+All intervals are 95% *credible intervals*: given the model and the counts, there is a 95% chance that the true change is inside. Those for the species trends come from full Bayesian (MCMC) sampling. Those for count areas are approximate, because that model is fitted with a faster method.
+
+### Limits
+
+* Field hours do not account for weather, routes, observer skill or how easy a species is to find. A trend here is a change in birds found per hour, not proof of a change in the population.
+* Fairbanks is one count circle, on one day a year. Birds that wander in search of food, such as redpolls and crossbills, can swing widely with no lasting change.
+* A result that is not clear does not mean that nothing changed. The counts may just be too variable to tell.
+
+### Software
+
+The models are fitted in [R](https://www.r-project.org/). The species trends use [NIMBLE](https://r-nimble.org/) and are refitted once a year, when a new count is added (`data-raw/fit_trends.R`). The count areas use the [mgcv](https://cran.r-project.org/package=mgcv) package (`R/cbc_areas.R`). See the [source code](https://github.com/jeff-wagner/fairbanksCBC).

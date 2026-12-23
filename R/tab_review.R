@@ -15,7 +15,7 @@ reviewUI <- function(id, years) {
     ),
     uiOutput(ns("tiles")),
     fluidRow(
-      panel_box("Most numerous species", plotlyOutput(ns("top"), height = 380)),
+      panel_box(NULL, plotlyOutput(ns("top"), height = 380)),
       panel_box("New high counts", uiOutput(ns("highs")))
     ),
     fluidRow(
@@ -79,7 +79,7 @@ reviewServer <- function(id, cbc_long, effort_long) {
         ),
         tile("Birds counted", birds_by_year),
         tile("Participants", effort_by_year("participants")),
-        tile("Survey hours", effort_by_year("total_hours")),
+        tile("Field hours", effort_by_year("field_hours"), "Not counting feeder watching"),
         tile("Miles covered", effort_by_year("total_miles"))
       )
     })
@@ -100,12 +100,14 @@ reviewServer <- function(id, cbc_long, effort_long) {
         hovertemplate = "%{y}: %{x:,}<extra></extra>"
       ) %>%
         layout(
-          xaxis = list(title = "Birds counted", gridcolor = "#e7e7e7"),
-          yaxis = list(title = "", automargin = TRUE),
-          margin = list(r = 50, t = 30),
+          xaxis = chart_axis(),
+          yaxis = chart_axis(showgrid = FALSE, ticksuffix = " "),
           bargap = 0.35
         ) %>%
-        chart_tools(paste("top-species", year()))
+        chart_style(
+          "Most numerous species", paste("Birds counted,", year()),
+          paste("top-species", year()), margin = list(r = 50)
+        )
     })
 
     too_early <- "Needs at least 10 earlier counts to compare with."
