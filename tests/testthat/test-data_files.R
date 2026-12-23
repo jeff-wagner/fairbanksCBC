@@ -1,6 +1,7 @@
 # Checks the real data files. Run after adding a new count year.
 app <- file.path("..", "..")
 source(file.path(app, "R", "cbc_data.R"))
+source(file.path(app, "R", "cbc_areas.R"))
 source(file.path(app, "R", "cbc_summaries.R"))
 raw_counts <- read_wide(file.path(app, "data", "cbc_data_counts.csv"))
 raw_effort <- read_wide(file.path(app, "data", "cbc_data_effort.csv"))
@@ -73,10 +74,27 @@ test_that("count area files are complete and agree with the yearly totals", {
   expect_setequal(setdiff(counts$Species, raw_counts$Species), character())
   expect_equal(anyDuplicated(counts[c("Year", "Area", "Species")]), 0)
 
-  areas <- tapply(counts$Field + counts$Feeder, counts$Year, sum)
-  total <- cbc$counts[cbc$counts$Species == "Total (all species)", ]
-  total <- total$Count[match(names(areas), total$Year)]
-  expect_true(all(abs(areas - total) <= 0.02 * total))
+  # Each species' yearly count is the sum of its areas
+  known <- read.csv(test_path("known-data-issues.csv"))
+  known <- known$Year[known$Check == "area totals"]
+  yearly <- to_long(raw_counts, "Species", "Count")
+  yearly <- yearly[
+    yearly$Year >= 2003 & !yearly$Year %in% known &
+      yearly$Species != "Total (all species)",
+  ]
+  sums <- tapply(
+    counts$Field + counts$Feeder, paste(counts$Species, counts$Year), sum
+  )
+  sums <- sums[paste(yearly$Species, yearly$Year)]
+  sums[is.na(sums)] <- 0
+  differs <- pmax(yearly$Count, 0) != sums
+  expect_equal(paste(yearly$Species, yearly$Year)[differs], character())
+})
+
+test_that("the map has an outline and a label for every count area", {
+  a <- load_area_data(file.path(app, "data"))
+  expect_setequal(a$shapes$Area[a$shapes$Kind == "label"], a$birds$Area)
+  expect_setequal(a$shapes$Area[a$shapes$Kind == "edge"], a$birds$Area)
 })
 
 test_that("field-only counts leave out feeders and areas without hours", {

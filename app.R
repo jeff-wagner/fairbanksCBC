@@ -26,6 +26,7 @@ cbc <- load_cbc_data()
 cbc_long <- cbc$counts # bird counts
 effort_long <- cbc$effort # search effort
 field_long <- cbc$field # field birds only, from 2003
+areas <- load_area_data() # field birds by count area. See R/cbc_areas.R
 
 species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
 
@@ -74,6 +75,7 @@ ui <- function(request) dashboardPage(
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
       menuItem("Compare Species", tabName = "compare", icon = icon("chart-line")),
       menuItem("Increasing & Decreasing", tabName = "changes", icon = icon("arrow-trend-up")),
+      menuItem("Count Areas", tabName = "areas", icon = icon("map")),
       menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
       menuItem(
@@ -162,6 +164,7 @@ ui <- function(request) dashboardPage(
           12,
           plotlyOutput("cbcPlot") %>%
             shinycssloaders::withSpinner(color = "green"),
+          uiOutput("trendNote"),
           uiOutput("redPointNote"),
           uiOutput("redpollNote"),
           uiOutput("obseffortNote"),
@@ -204,6 +207,7 @@ ui <- function(request) dashboardPage(
       tabItem(tabName = "watch", watchUI("watch", max(cbc_long$Year) + 1)),
       tabItem(tabName = "compare", compareUI("compare", setdiff(dropdown_species, total_label))),
       tabItem(tabName = "changes", changesUI("changes")),
+      tabItem(tabName = "areas", areasUI("areas", areas$birds)),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
   )
@@ -228,6 +232,8 @@ server <- function(input, output, session) {
   compareServer("compare", cbc_long)
 
   changesServer("changes", cbc_long, field_long)
+
+  areasServer("areas", areas$birds, areas$shapes)
 
   all_records <- species_records(cbc_long)
   output$speciesCard <- renderUI({
@@ -277,6 +283,7 @@ server <- function(input, output, session) {
     obs = c("species", "data_type"),
     compare = c("compare-species", "compare-metric", "compare-layout"),
     changes = c("changes-baseline", "changes-birds"),
+    areas = c("areas-species", "areas-show"),
     records = "records-rare",
     effort = "effort_type"
   )
@@ -287,6 +294,15 @@ server <- function(input, output, session) {
 
   output$cbcPlot <- renderPlotly({
     chart_tools(species_plot(), paste("fairbanks-cbc", input$species))
+  })
+
+  # Trend line for the per-hour graphs; NULL if there is too little to go on
+  trend <- reactive({
+    if (input$data_type == "Raw Count") {
+      return(NULL)
+    }
+    rates <- if (input$data_type == "Field Birds") field_long else cbc_long
+    species_trend(rates[rates$Species == input$species, ], from = TREND_START)
   })
 
   species_plot <- reactive({
@@ -466,6 +482,7 @@ server <- function(input, output, session) {
           mark_missing_effort(
             filter(species_data, Species == "Redpoll", is.na(field_hours))
           ) %>%
+          add_trend(trend()) %>%
           layout(
             title = list(
               text = rate_title,
@@ -508,6 +525,7 @@ server <- function(input, output, session) {
         }
 
         plot_ly(type = 'scatter', mode = 'markers') %>%
+          add_trend(trend()) %>%
           add_trace(
             data = filter(species_data, Count_Week != "Missing Survey Data"),
             x = ~Year,
@@ -610,6 +628,12 @@ server <- function(input, output, session) {
         ) %>%
         chart_tools(paste("fairbanks-cbc", input$effort_type))
     })
+  })
+
+  output$trendNote <- renderUI({
+    if (input$data_type != "Raw Count") {
+      trend_note(trend(), input$data_type == "Field Birds")
+    }
   })
 
   output$redPointNote <- renderUI({

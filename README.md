@@ -14,14 +14,14 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * Year in Review: highlights, new highs and notable misses for any count
 * What to Look For: a printable checklist for the next count
 * Compare up to four species, and see which are increasing or decreasing
+* Trend lines with 95% intervals for birds per field hour
+* Count Areas: a map of where each species is found, and how trends differ among the nine areas
 * Sortable table of records and rarities
 * Data and graph downloads, and shareable links
 * Google Analytics (`www/google-analytics.html`) measures how users interact with the app
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)
 
 **Planned Updates**
-
-* Incorporation of spatial observation data (for available years) to display counts and trends by search area
 
 * Count-day weather
 * Count history, and information on taking part
@@ -33,7 +33,8 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
    * Effort: leave a cell blank if it was not recorded. A 0 means it really was zero.
    * `parties` and `participants` include feeder watchers, and `total_hours` includes feeder hours.
    * Per-hour figures use the hours by car, foot, ski/snowshoe and other means, not feeder hours, so check those first.
-   * Add rows for the year to `data/cbc_area_counts.csv` (field and feeder birds in each count area; leave out zeros) and `data/cbc_area_effort.csv` (hours in each area). The field-only figures come from these.
+   * Add rows for the year to `data/cbc_area_counts.csv` (field and feeder birds in each count area; leave out zeros) and `data/cbc_area_effort.csv` (hours in each area). The field-only figures and the Count Areas map come from these.
+   * If a sheet's total for a species does not match its count areas, use the sum of the areas.
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
 3. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
 4. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.

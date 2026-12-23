@@ -52,6 +52,55 @@ mark_missing_effort <- function(p, missing) {
   )
 }
 
+# Trend lines on the species graphs start here at the earliest
+TREND_START <- 1995
+
+# Dashed trend line with its 95% band. `trend` comes from species_trend()
+add_trend <- function(p, trend) {
+  if (is.null(trend)) {
+    return(p)
+  }
+  p %>%
+    plotly::add_ribbons(
+      data = trend$line, x = ~Year, ymin = ~Low, ymax = ~High,
+      fillcolor = "rgba(0,0,0,0.08)", line = list(width = 0),
+      name = "Trend range", hoverinfo = "skip", showlegend = FALSE,
+      inherit = FALSE
+    ) %>%
+    plotly::add_trace(
+      data = trend$line, x = ~Year, y = ~Fit, type = "scatter", mode = "lines",
+      line = list(color = "#333333", width = 2, dash = "dash"),
+      name = "Trend", hoverinfo = "skip", inherit = FALSE
+    )
+}
+
+# The trend in words, below the graph
+trend_note <- function(trend, field_only) {
+  if (is.null(trend)) {
+    return(tags$p("No trend is shown because this species was found in fewer than 10 of these counts."))
+  }
+  years <- paste(range(trend$line$Year), collapse = "\u2013")
+  range_words <- paste(ratio_words(trend$low), "to", ratio_words(trend$high))
+  direction <- trend_direction(trend$low, trend$high)
+  tagList(
+    tags$p(
+      tags$strong(paste0("Trend, ", years, ": ")),
+      if (direction == "Unclear") {
+        paste0("no clear change. The best estimate is ", ratio_words(trend$ratio), " per decade, but anything from ", range_words, " is plausible.")
+      } else {
+        paste0(tolower(direction), ", ", ratio_words(trend$ratio), " per decade (plausible range: ", range_words, ").")
+      }
+    ),
+    tags$p(
+      class = "cbc-note",
+      "The dashed line is the average change in birds per field hour, and the shading and plausible range are 95% confidence intervals that allow for runs of good or bad years.",
+      if (!field_only) {
+        "These counts include birds at feeders, so more feeder watchers can look like an increase. The field birds graph avoids that."
+      }
+    )
+  )
+}
+
 file_slug <- function(x) {
   gsub("(^-|-$)", "", gsub("[^a-z0-9]+", "-", tolower(x)))
 }

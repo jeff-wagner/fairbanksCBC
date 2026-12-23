@@ -111,3 +111,38 @@ test_that("colour slots stay put when a species is removed", {
   expect_equal(s, c(B = 2, C = 3))
   expect_equal(assign_slots(s, c("B", "C", "D"))[["D"]], 1)
 })
+
+test_that("species trends recover a known change and allow for runs of years", {
+  year <- 1995:2025
+  trend <- function(birds) {
+    species_trend(data.frame(Year = year, Count = birds, field_hours = 100))
+  }
+  doubling <- round(50 * 2^((year - 2010) / 10))
+  t <- trend(doubling)
+  expect_equal(t$ratio, 2, tolerance = 0.02)
+  expect_equal(trend_direction(t$low, t$high), "Increasing")
+  expect_equal(nrow(t$line), 31)
+
+  # The same ups and downs give a wider range when good years come together
+  mixed <- trend(50 + 20 * rep(c(1, -1), length.out = 31))
+  runs <- trend(50 + 20 * rep(c(1, -1), each = 4, length.out = 31))
+  expect_gt(log(runs$high / runs$low), 1.4 * log(mixed$high / mixed$low))
+})
+
+test_that("species trends need 10 counts with birds, and skip gaps in effort", {
+  d <- data.frame(
+    Year = 2001:2020, Count = rep(c(-1, 4), c(11, 9)), field_hours = 10
+  )
+  expect_null(species_trend(d))
+  d$Count <- 4
+  d$field_hours[1:5] <- NA
+  expect_equal(species_trend(d)$line$Year, 2006:2020)
+  expect_null(species_trend(d, from = 2015))
+})
+
+test_that("ratios are put into words", {
+  expect_equal(
+    ratio_words(c(0.6, 1, 1.3, 2.54, 12.2)),
+    c("down 40%", "no change", "up 30%", "2.5 times", "12 times")
+  )
+})

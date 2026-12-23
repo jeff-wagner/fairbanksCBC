@@ -1,0 +1,243 @@
+# Count Areas tab
+
+areasUI <- function(id, birds) {
+  ns <- NS(id)
+  often <- area_trend_species(birds)
+  tagList(
+    h2("Count Areas"),
+    p("The Fairbanks count circle is 15 miles across and is split into nine areas. This shows where each species turns up, and whether it is becoming more or less common in some areas than in others. It uses field birds only, not those at feeders, per hour spent in the field."),
+    fluidRow(
+      column(4, selectInput(
+        ns("species"), "Select Species",
+        list(
+          "Numbers and trends" = as.list(often),
+          "Numbers only" = as.list(sort(setdiff(unique(birds$Species), often)))
+        ),
+        selected = "Common Raven"
+      )),
+      column(4, selectInput(
+        ns("show"), "Show",
+        c(
+          "Change per decade since 2003" = "trend",
+          "Birds per hour, latest 10 counts" = "rate"
+        )
+      )),
+      column(
+        4,
+        class = "cbc-actions",
+        downloadButton(ns("download"), "Download table (CSV)")
+      )
+    ),
+    uiOutput(ns("heading")),
+    uiOutput(ns("charts")),
+    uiOutput(ns("note"))
+  )
+}
+
+areasServer <- function(id, birds, shapes) {
+  often <- area_trend_species(birds)
+  moduleServer(id, function(input, output, session) {
+    is_trend <- reactive(input$show == "trend")
+    has_result <- reactive(!is_trend() || input$species %in% often)
+
+    # Everything the map, the chart beside it and the download show
+    result <- reactive({
+      req(has_result())
+      if (is_trend()) {
+        d <- area_trends(birds, input$species)
+        colors <- c(
+          Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = MUTED_COLOR
+        )
+        d$Color <- colors[d$Change]
+        d$Label <- ratio_words(d$Ratio)
+        d$Detail <- paste0(
+          d$Label, " per decade<br>Plausible range: ",
+          ratio_words(d$Low), " to ", ratio_words(d$High)
+        )
+      } else {
+        d <- area_rates(birds, input$species)
+        shade <- colorRamp(c("#eef4fc", UP_COLOR))
+        d$Color <- rgb(shade(d$Rate / max(d$Rate, 1e-9)), maxColorValue = 255)
+        d$Label <- ifelse(d$Rate == 0, "0", signif(d$Rate, 2))
+        d$Detail <- paste0(
+          d$Label, " birds per field hour<br>",
+          format_number(d$Birds), " birds in ",
+          format_number(d$FieldHours), " field hours"
+        )
+      }
+      d
+    })
+
+    output$heading <- renderUI({
+      if (!has_result()) {
+        return(p(paste0(
+          input$species, " is not found in enough areas and years to compare trends among areas. Choose \u201cBirds per hour\u201d to see where it is found, or see its overall trend on the Species Observations page."
+        )))
+      }
+      years <- paste(attr(result(), "years"), collapse = "\u2013")
+      p(tags$strong(paste0(
+        input$species, ", ",
+        if (is_trend()) "change in birds per field hour per decade, " else "birds per field hour, ",
+        years
+      )))
+    })
+
+    output$charts <- renderUI({
+      req(has_result())
+      ns <- session$ns
+      fluidRow(
+        column(7, plotlyOutput(ns("map"), height = "540px")),
+        column(5, plotlyOutput(ns("chart"), height = "540px"))
+      )
+    })
+
+    output$map <- renderPlotly({
+      d <- result()
+      hidden <- list(
+        visible = FALSE, showgrid = FALSE, zeroline = FALSE, fixedrange = TRUE
+      )
+      p <- plot_ly()
+      for (area in unique(shapes$Area)) {
+        edge <- shapes[shapes$Area == area & shapes$Kind == "edge", ]
+        row <- d[d$Area == area, ]
+        p <- add_trace(
+          p, x = edge$KmEast, y = edge$KmNorth, type = "scatter",
+          mode = "lines", fill = "toself", fillcolor = row$Color,
+          line = list(color = "#ffffff", width = 2),
+          hoveron = "fills", hoverinfo = "text",
+          text = paste0("<b>", area, "</b><br>", row$Detail)
+        )
+      }
+      labels <- shapes[shapes$Kind == "label", ]
+      p %>%
+        layout(
+          showlegend = FALSE,
+          xaxis = hidden,
+          yaxis = c(hidden, list(scaleanchor = "x", scaleratio = 1)),
+          margin = list(l = 0, r = 0, b = 0, t = 35),
+          annotations = lapply(seq_len(nrow(labels)), function(i) {
+            list(
+              x = labels$KmEast[i], y = labels$KmNorth[i],
+              text = paste0(
+                "<b>", labels$Area[i], "</b><br>",
+                d$Label[d$Area == labels$Area[i]]
+              ),
+              showarrow = FALSE, bgcolor = "rgba(255,255,255,0.85)",
+              borderpad = 2, font = list(size = 11, color = "#222222")
+            )
+          })
+        ) %>%
+        chart_tools(paste("count-areas-map", input$species))
+    })
+
+    output$chart <- renderPlotly({
+      d <- result()
+      if (!is_trend()) {
+        d <- d[order(d$Rate), ]
+        return(
+          plot_ly(
+            d, x = ~Rate, y = ~Area, type = "bar", orientation = "h",
+            marker = list(color = UP_COLOR), customdata = ~Detail,
+            hovertemplate = "<b>%{y}</b><br>%{customdata}<extra></extra>"
+          ) %>%
+            layout(
+              bargap = 0.35,
+              xaxis = list(title = "Birds per field hour", rangemode = "tozero"),
+              yaxis = list(
+                title = "", automargin = TRUE, ticksuffix = " ",
+                categoryorder = "array", categoryarray = d$Area
+              ),
+              margin = list(t = 35)
+            ) %>%
+            chart_tools(paste("count-areas-rate", input$species))
+        )
+      }
+      # The average goes at the bottom, apart from the areas
+      average <- d$Area == "Average area"
+      d <- rbind(d[average, ], d[!average, ][order(d$Ratio[!average]), ])
+      ticks <- c(1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8, 16)
+      reach <- max(1, abs(log2(c(d$Low, d$High)))) * 1.08
+      ticks <- ticks[abs(log2(ticks)) <= reach]
+      p <- plot_ly()
+      for (g in c("Increasing", "Decreasing", "Unclear")) {
+        # Average last: the legend takes the shape of the first point
+        part <- d[d$Change == g, ]
+        part <- part[order(part$Area == "Average area"), ]
+        if (nrow(part)) {
+          color <- if (g == "Unclear") "#8a8a8a" else part$Color[1]
+          p <- add_trace(
+            p, data = part, x = ~ log2(Ratio), y = ~Area, type = "scatter",
+            mode = "markers", name = g,
+            marker = list(
+              color = color, size = 11,
+              symbol = ifelse(part$Area == "Average area", "diamond", "circle")
+            ),
+            customdata = ~Detail,
+            error_x = list(
+              type = "data", symmetric = FALSE,
+              array = log2(part$High / part$Ratio),
+              arrayminus = log2(part$Ratio / part$Low),
+              color = color, thickness = 2, width = 0
+            ),
+            hovertemplate = "<b>%{y}</b><br>%{customdata}<extra></extra>"
+          )
+        }
+      }
+      p %>%
+        layout(
+          showlegend = TRUE,
+          legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom"),
+          xaxis = list(
+            title = "Change per decade", range = c(-reach, reach),
+            tickvals = log2(ticks),
+            ticktext = ifelse(
+              ticks == 1, "Same",
+              ifelse(ticks > 1, paste0(ticks, "x"), paste0("1/", 1 / ticks))
+            ),
+            gridcolor = "#e7e7e7", zerolinecolor = "#666666"
+          ),
+          yaxis = list(
+            title = "", automargin = TRUE, ticksuffix = " ",
+            categoryorder = "array", categoryarray = d$Area
+          ),
+          margin = list(t = 75)
+        ) %>%
+        chart_tools(paste("count-areas-trend", input$species))
+    })
+
+    output$note <- renderUI({
+      req(has_result())
+      places <- "Steese includes Fort Wainwright."
+      if (!is_trend()) {
+        return(p(class = "cbc-note", paste(
+          "Darker areas had more birds for each hour spent in the field. Routes and habitat differ among areas, so a higher figure can partly reflect where people look.", places
+        )))
+      }
+      p(class = "cbc-note", paste(
+        "Blue and red areas are changes clear enough to stand out from ordinary year-to-year variation; gray areas are not. The lines show the range the true change plausibly falls in (95% credible interval). Each area averages only 7 to 23 field hours a year, so one model covers all nine: an area with little information is drawn towards the average. If the areas all show nearly the same change, the counts give no sign that they differ. The average gives every area the same weight, so it can differ from the overall trend on the Species Observations page, which mostly follows the areas with the most birds. A change can also come from new routes or observers within an area.", places
+      ))
+    })
+
+    output$download <- csv_download(
+      function() {
+        paste("count-areas", if (is_trend()) "trend" else "rate", input$species)
+      },
+      function() {
+        d <- result()
+        if (is_trend()) {
+          data.frame(
+            Species = input$species, Area = d$Area,
+            RatioPerDecade = signif(d$Ratio, 3),
+            RatioLow = signif(d$Low, 3), RatioHigh = signif(d$High, 3),
+            Change = d$Change
+          )
+        } else {
+          data.frame(
+            Species = input$species, Area = d$Area, FieldBirds = d$Birds,
+            FieldHours = d$FieldHours, FieldBirdsPerHour = signif(d$Rate, 4)
+          )
+        }
+      }
+    )
+  })
+}
