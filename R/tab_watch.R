@@ -3,7 +3,7 @@
 watchUI <- function(id, next_year) {
   ns <- NS(id)
   tagList(
-    h2(paste("What to Look For:", next_year, "Count")),
+    h2(paste("What to Look For in", next_year)),
     p(
       class = "no-print",
       "Species grouped by how many of the last 10 counts recorded them, on count day or in count week. Print it and take it along!"

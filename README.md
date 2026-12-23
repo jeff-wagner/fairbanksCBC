@@ -13,10 +13,10 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * Users can explore species observations and search effort measures by year from 1964-present
 * Year in Review: highlights, new highs and notable misses for any count
 * What to Look For: a printable checklist for the next count
-* Compare up to four species, and see which are increasing or decreasing
+* Species Observations: graph one species, compare up to four, or see which have changed the most
 * Trend lines with 95% intervals for birds per field hour
 * Count Areas: a map of where each species is found, and how trends differ among the nine areas
-* Sortable table of records and rarities
+* All-time Species Records: a sortable table of highs, firsts and rarities
 * Data and graph downloads, and shareable links
 * Google Analytics (`www/google-analytics.html`) measures how users interact with the app
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)

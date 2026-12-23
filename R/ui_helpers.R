@@ -6,6 +6,11 @@ UP_COLOR <- "#257de0"
 DOWN_COLOR <- "#ec4647"
 MUTED_COLOR <- "#c2c2c2"
 
+# Map colors for change per decade, by the log2 of the ratio: from a quarter as
+# many (-2) through no change to four times as many (2). The scale is the same
+# for every species, so maps can be compared. Larger changes get the end color.
+TREND_RAMP <- c("#9c1c1f", DOWN_COLOR, "#f1f1f1", UP_COLOR, "#0f4587")
+
 format_number <- function(x, digits = 0) {
   ifelse(
     is.na(x),

@@ -1,5 +1,28 @@
 # Count Areas tab
 
+trend_colors <- function(ratio) {
+  x <- pmin(pmax(log2(ratio), -2), 2)
+  rgb(colorRamp(TREND_RAMP)((x + 2) / 4), maxColorValue = 255)
+}
+
+# An invisible point that carries the color bar
+add_trend_scale <- function(p) {
+  add_trace(
+    p, x = 0, y = 0, type = "scatter", mode = "markers", hoverinfo = "skip",
+    marker = list(
+      size = 0.1, opacity = 0, color = 0, cmin = -2, cmax = 2,
+      colorscale = lapply(0:4, function(i) list(i / 4, TREND_RAMP[i + 1])),
+      showscale = TRUE,
+      colorbar = list(
+        orientation = "h", x = 0.5, y = -0.02, yanchor = "top",
+        len = 0.8, thickness = 14, outlinewidth = 0,
+        title = list(text = "Birds per field hour after 10 years", side = "top"),
+        tickvals = -2:2, ticktext = c("1/4", "1/2", "Same", "2x", "4x")
+      )
+    )
+  )
+}
+
 areasUI <- function(id, birds) {
   ns <- NS(id)
   often <- area_trend_species(birds)
@@ -45,13 +68,12 @@ areasServer <- function(id, birds, shapes) {
       req(has_result())
       if (is_trend()) {
         d <- area_trends(birds, input$species)
-        colors <- c(
-          Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = MUTED_COLOR
+        d$Color <- trend_colors(d$Ratio)
+        d$Label <- paste0(
+          ratio_words(d$Ratio), ifelse(d$Change == "Unclear", "", "*")
         )
-        d$Color <- colors[d$Change]
-        d$Label <- ratio_words(d$Ratio)
         d$Detail <- paste0(
-          d$Label, " per decade<br>Plausible range: ",
+          ratio_words(d$Ratio), " per decade<br>Plausible range: ",
           ratio_words(d$Low), " to ", ratio_words(d$High)
         )
       } else {
@@ -103,10 +125,13 @@ areasServer <- function(id, birds, shapes) {
         p <- add_trace(
           p, x = edge$KmEast, y = edge$KmNorth, type = "scatter",
           mode = "lines", fill = "toself", fillcolor = row$Color,
-          line = list(color = "#ffffff", width = 2),
+          line = list(color = "#777777", width = 1),
           hoveron = "fills", hoverinfo = "text",
           text = paste0("<b>", area, "</b><br>", row$Detail)
         )
+      }
+      if (is_trend()) {
+        p <- add_trend_scale(p)
       }
       labels <- shapes[shapes$Kind == "label", ]
       p %>%
@@ -114,7 +139,7 @@ areasServer <- function(id, birds, shapes) {
           showlegend = FALSE,
           xaxis = hidden,
           yaxis = c(hidden, list(scaleanchor = "x", scaleratio = 1)),
-          margin = list(l = 0, r = 0, b = 0, t = 35),
+          margin = list(l = 0, r = 0, b = if (is_trend()) 65 else 5, t = 35),
           annotations = lapply(seq_len(nrow(labels)), function(i) {
             list(
               x = labels$KmEast[i], y = labels$KmNorth[i],
@@ -159,12 +184,15 @@ areasServer <- function(id, birds, shapes) {
       reach <- max(1, abs(log2(c(d$Low, d$High)))) * 1.08
       ticks <- ticks[abs(log2(ticks)) <= reach]
       p <- plot_ly()
-      for (g in c("Increasing", "Decreasing", "Unclear")) {
+      colors <- c(
+        Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = "#8a8a8a"
+      )
+      for (g in names(colors)) {
         # Average last: the legend takes the shape of the first point
         part <- d[d$Change == g, ]
         part <- part[order(part$Area == "Average area"), ]
         if (nrow(part)) {
-          color <- if (g == "Unclear") "#8a8a8a" else part$Color[1]
+          color <- colors[[g]]
           p <- add_trace(
             p, data = part, x = ~ log2(Ratio), y = ~Area, type = "scatter",
             mode = "markers", name = g,
@@ -214,7 +242,7 @@ areasServer <- function(id, birds, shapes) {
         )))
       }
       p(class = "cbc-note", paste(
-        "Blue and red areas are changes clear enough to stand out from ordinary year-to-year variation; gray areas are not. The lines show the range the true change plausibly falls in (95% credible interval). Each area averages only 7 to 23 field hours a year, so one model covers all nine: an area with little information is drawn towards the average. If the areas all show nearly the same change, the counts give no sign that they differ. The average gives every area the same weight, so it can differ from the overall trend on the Species Observations page, which mostly follows the areas with the most birds. A change can also come from new routes or observers within an area.", places
+        "On the map, the stronger the color, the larger the change. An asterisk (*) marks changes clear enough to stand out from ordinary year-to-year variation; the others may be chance, whatever their color. The lines beside the map show the range the true change plausibly falls in (95% credible interval). Each area averages only 7 to 23 field hours a year, so one model covers all nine: an area with little information is drawn towards the average. If the areas all show nearly the same change, the counts give no sign that they differ. The average gives every area the same weight, so it can differ from the overall trend on the Species Observations page, which mostly follows the areas with the most birds. A change can also come from new routes or observers within an area.", places
       ))
     })
 

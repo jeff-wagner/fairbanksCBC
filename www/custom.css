@@ -68,3 +68,6 @@ p {
   .tab-content .col-sm-12 { padding-left: 0; padding-right: 0; }
   .tab-content .btn { min-height: 40px; }
 }
+
+/* Sub-tabs, clear of the share button above */
+#species_tab { margin-top: 12px; }

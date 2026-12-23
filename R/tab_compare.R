@@ -1,4 +1,4 @@
-# Compare Species tab
+# Compare Species, a sub-tab of Species Observations
 
 COMPARE_GROUPS <- list(
   chickadees = list("Chickadees", c("Black-capped Chickadee", "Boreal Chickadee")),

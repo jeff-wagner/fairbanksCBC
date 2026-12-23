@@ -18,6 +18,11 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 $(document).on('click', '.tab-link', function(e) {
   e.preventDefault();
   var tab = $(this).data('tab');
-  $('a[data-value="' + tab + '"]').click();
+  var link = $('a[data-value="' + tab + '"]');
+  link.click();
+  // Sub-tabs are inside Species Observations, so open that page too
+  if (!link.closest('.sidebar-menu').length) {
+    $('.sidebar-menu a[data-value="obs"]').click();
+  }
 });
 </script>

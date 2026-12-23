@@ -1,10 +1,10 @@
-# Increasing & Decreasing tab
+# Changes in All Species, a sub-tab of Species Observations
 
 changesUI <- function(id) {
   ns <- NS(id)
   tagList(
-    h2("Increasing & Decreasing Species"),
-    p("Which birds are we finding more or less often? This compares the number of birds per field hour in the latest 10 counts with an earlier set of 10 counts."),
+    h2("Changes in All Species"),
+    p("Which birds have we been finding more or less often lately? This compares the number of birds per field hour in the latest 10 counts with an earlier set of 10 counts. For the year-by-year trend of a single bird, use the One Species tab."),
     fluidRow(
       column(4, selectInput(
         ns("baseline"), "Compare the Latest 10 Counts With",

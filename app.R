@@ -54,6 +54,12 @@ dropdown_datatype <- c(
   "Field Birds/Field Hour (2003 on)" = "Field Birds"
 )
 
+next_count <- max(cbc_long$Year) + 1
+
+# Sub-tabs of Species Observations. Two of them used to be tabs of their own, so
+# links shared before then name them as tabs; see onRestored() below
+species_tabs <- c("one", "compare", "changes")
+
 # UI. A function, so that shared links can restore the page they came from
 ui <- function(request) dashboardPage(
   dashboardHeader(title = "Fairbanks CBC Data Portal", titleWidth = 280),
@@ -71,13 +77,15 @@ ui <- function(request) dashboardPage(
       ),
       menuItem("Home", tabName = "home", icon = icon("house")),
       menuItem("Year in Review", tabName = "review", icon = icon("calendar-check")),
-      menuItem("What to Look For", tabName = "watch", icon = icon("binoculars")),
       menuItem("Species Observations", icon = icon("crow"), tabName = "obs"),
-      menuItem("Compare Species", tabName = "compare", icon = icon("chart-line")),
-      menuItem("Increasing & Decreasing", tabName = "changes", icon = icon("arrow-trend-up")),
       menuItem("Count Areas", tabName = "areas", icon = icon("map")),
-      menuItem("Records & Rarities", tabName = "records", icon = icon("trophy")),
+      menuItem("All-time Species Records", tabName = "records", icon = icon("trophy")),
       menuItem("Search Effort", icon = icon("shoe-prints"), tabName = "effort"),
+      menuItem(
+        paste("What to Look For in", next_count),
+        tabName = "watch",
+        icon = icon("binoculars")
+      ),
       menuItem(
         "Release Notes",
         tabName = "releases",
@@ -122,61 +130,74 @@ ui <- function(request) dashboardPage(
       tabItem(tabName = "home", includeMarkdown("www/home.Rmd")),
       tabItem(
         tabName = "obs",
-        # ggplot2 species charts section
-        includeMarkdown("www/obs.Rmd"),
+        tabsetPanel(
+          id = "species_tab",
+          tabPanel(
+            "One Species",
+            value = "one",
+            # ggplot2 species charts section
+            includeMarkdown("www/obs.Rmd"),
 
-        fluidRow(
-          column(
-            3,
-            selectInput(
-              inputId = "species",
-              label = "Select Species",
-              choices = dropdown_species,
-              selected = NULL,
-              multiple = FALSE,
-              selectize = TRUE,
-              # options = list(
-              #  onFocus = I("function () {this.clear( false );}")
-              #  )
+            fluidRow(
+              column(
+                3,
+                selectInput(
+                  inputId = "species",
+                  label = "Select Species",
+                  choices = dropdown_species,
+                  selected = NULL,
+                  multiple = FALSE,
+                  selectize = TRUE,
+                  # options = list(
+                  #  onFocus = I("function () {this.clear( false );}")
+                  #  )
+                ),
+              ),
+              column(
+                6,
+                br(),
+                p(
+                  "(* To search: hit backspace to clear current selection, then type species name)",
+                  style = "font-size: 14px;"
+                )
+              ),
+              column(
+                3,
+                selectInput(
+                  inputId = "data_type",
+                  label = "Select Data Type",
+                  choices = dropdown_datatype,
+                  selected = NULL,
+                  multiple = FALSE,
+                  selectize = TRUE
+                )
+              )
             ),
-          ),
-          column(
-            6,
-            br(),
-            p(
-              "(* To search: hit backspace to clear current selection, then type species name)",
-              style = "font-size: 14px;"
+            column(
+              12,
+              plotlyOutput("cbcPlot") %>%
+                shinycssloaders::withSpinner(color = "green"),
+              uiOutput("trendNote"),
+              uiOutput("redPointNote"),
+              uiOutput("redpollNote"),
+              uiOutput("obseffortNote"),
+              div(
+                class = "cbc-actions",
+                downloadButton("download_species", "Download data (CSV)"),
+                span(
+                  class = "cbc-note",
+                  "To save a graph as an image, use the camera button above it."
+                )
+              ),
+              uiOutput("speciesCard")
             )
           ),
-          column(
-            3,
-            selectInput(
-              inputId = "data_type",
-              label = "Select Data Type",
-              choices = dropdown_datatype,
-              selected = NULL,
-              multiple = FALSE,
-              selectize = TRUE
-            )
-          )
-        ),
-        column(
-          12,
-          plotlyOutput("cbcPlot") %>%
-            shinycssloaders::withSpinner(color = "green"),
-          uiOutput("trendNote"),
-          uiOutput("redPointNote"),
-          uiOutput("redpollNote"),
-          uiOutput("obseffortNote"),
-          div(
-            class = "cbc-actions",
-            downloadButton("download_species", "Download data (CSV)"),
-            span(
-              class = "cbc-note",
-              "To save a graph as an image, use the camera button above it."
-            )
+          tabPanel(
+            "Compare Species",
+            value = "compare",
+            compareUI("compare", setdiff(dropdown_species, total_label))
           ),
-          uiOutput("speciesCard")
+          tabPanel("Changes in All Species", value = "changes", changesUI("changes"))
         )
       ),
 
@@ -204,9 +225,7 @@ ui <- function(request) dashboardPage(
       ),
       tabItem(tabName = "review", reviewUI("review", count_years(cbc_long))),
       tabItem(tabName = "records", recordsUI("records")),
-      tabItem(tabName = "watch", watchUI("watch", max(cbc_long$Year) + 1)),
-      tabItem(tabName = "compare", compareUI("compare", setdiff(dropdown_species, total_label))),
-      tabItem(tabName = "changes", changesUI("changes")),
+      tabItem(tabName = "watch", watchUI("watch", next_count)),
       tabItem(tabName = "areas", areasUI("areas", areas$birds)),
       tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
     )
@@ -223,6 +242,7 @@ server <- function(input, output, session) {
   # Clicking a species in the records table opens its graph
   clicked_species <- recordsServer("records", cbc_long)
   observeEvent(clicked_species(), {
+    updateTabsetPanel(session, "species_tab", "one")
     updateSelectInput(session, "species", selected = clicked_species())
     updateTabItems(session, inputId = "tabs", "obs")
   })
@@ -280,7 +300,7 @@ server <- function(input, output, session) {
   # Shared links hold only the current tab and the choices made on it
   shared_inputs <- list(
     review = "review-year",
-    obs = c("species", "data_type"),
+    one = c("species", "data_type"),
     compare = c("compare-species", "compare-metric", "compare-layout"),
     changes = c("changes-baseline", "changes-birds"),
     areas = c("areas-species", "areas-show"),
@@ -288,8 +308,19 @@ server <- function(input, output, session) {
     effort = "effort_type"
   )
   observe({
-    keep <- c("tabs", shared_inputs[[req(input$tabs)]])
+    page <- req(input$tabs)
+    keep <- if (page == "obs") {
+      c("tabs", "species_tab", shared_inputs[[req(input$species_tab)]])
+    } else {
+      c("tabs", shared_inputs[[page]])
+    }
     setBookmarkExclude(setdiff(names(input), keep))
+  })
+  onRestored(function(state) {
+    if (isTRUE(state$input$tabs %in% species_tabs)) {
+      updateTabsetPanel(session, "species_tab", state$input$tabs)
+      updateTabItems(session, "tabs", "obs")
+    }
   })
 
   output$cbcPlot <- renderPlotly({

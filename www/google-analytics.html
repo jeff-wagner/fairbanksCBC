@@ -27,19 +27,22 @@
               });
             }
             function currentTab() {
-              return $('.sidebar-menu li.active > a').data('value') || 'home';
+              var tab = $('.sidebar-menu li.active > a').data('value') || 'home';
+              // Species Observations has sub-tabs; the first keeps the page's name
+              var sub = $('#species_tab li.active > a').data('value');
+              return tab === 'obs' && sub && sub !== 'one' ? sub : tab;
             }
 
             // Tabs opened, including by links within the app
-            $(document).on('shown.bs.tab', '.sidebar-menu a[data-toggle="tab"]', function() {
-              track('tab_opened', 'Tabs', $(this).data('value'));
+            $(document).on('shown.bs.tab', '.sidebar-menu a[data-toggle="tab"], #species_tab a[data-toggle="tab"]', function() {
+              track('tab_opened', 'Tabs', currentTab());
             });
 
             // Choices made on the other tabs
             var menus = {
               'review-year': 'Year in Review',
               'compare-species': 'Compare Species',
-              'changes-baseline': 'Increasing & Decreasing',
+              'changes-baseline': 'Changes in All Species',
               'areas-species': 'Count Areas',
               'effort_type': 'Search Effort'
             };
