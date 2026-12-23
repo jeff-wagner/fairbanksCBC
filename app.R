@@ -18,6 +18,9 @@ library(tidyr)
 
 options(scipen = 4)
 
+# App version, shown in the sidebar. Matches the Git tag (v1.2.0) and www/releases.Rmd
+app_version <- trimws(readLines("VERSION", n = 1))
+
 # Load the data
 cbc_data <- read.csv("./data/cbc_data_counts.csv", check.names = FALSE) # bird counts
 cbc_effort <- read.csv("./data/cbc_data_effort.csv", check.names = FALSE) # search effort
@@ -138,7 +141,8 @@ ui <- function(request) dashboardPage(
         "var today = new Date();",
         "var yyyy = today.getFullYear();",
         "</script>",
-        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p></div>"
+        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p>",
+        "<p style = 'margin: 0;'><small>Version ", app_version, "</small></p></div>"
       ))
     )
   ),
