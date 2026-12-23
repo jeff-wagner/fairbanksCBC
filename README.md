@@ -1,4 +1,4 @@
-The <i> Fairbanks CBC Data Portal</i> is an app that let you visualize the Arctic Audubon Society's <a href="https://www.arcticaudubon.org/christmas-bird-count-1" target="_blank"> Annual Fairbanks Christmas Bird Count</a>. The Fairbanks Christmas Bird Count is part of the Annual Christmas Bird Count, a nation-wide winter tradition organized by the National Audubon Society throughout the American hemisphere.
+The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon Society's annual <a href="https://www.arcticaudubon.org/christmas-bird-count-1" target="_blank">Fairbanks Christmas Bird Count</a> since 1964. The count is part of the National Audubon Society's <a href="https://www.audubon.org/community-science/christmas-bird-count" target="_blank">Christmas Bird Count</a>, a nationwide winter tradition that now extends across the Americas.
 
 **Links**
 

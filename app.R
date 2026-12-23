@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # Fairbanks Christmas Bird Count Web Viewer
 # Author: Jeff Wagner
-# Last Updated: 2026-12-18
+# Last Updated: 2026-12-22
 # Usage: Must be executed in R 4.1.0+.
 # Description: This script builds a shiny web application to visualize the Arctic Audubon Society's Christmas Bird Count (CBC) data from 1964-present.
 # ---------------------------------------------------------------------------
@@ -137,11 +137,6 @@ ui <- function(request) dashboardPage(
       )),
       HTML(paste0(
         "<div style='width: 100%; text-align: center;'>",
-        "<script>",
-        "var today = new Date();",
-        "var yyyy = today.getFullYear();",
-        "</script>",
-        "<p style = 'margin: 0;'><small> Jeff Wagner - <script>document.write(yyyy);</script></small></p>",
         "<p style = 'margin: 0;'><small>Version ", app_version, "</small></p></div>"
       ))
     )
