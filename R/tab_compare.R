@@ -32,7 +32,10 @@ compareUI <- function(id, species) {
         multiple = TRUE, options = list(maxItems = 4, plugins = list("remove_button"))
       )),
       column(3, selectInput(
-        ns("metric"), "Data Type", c("Raw Count", "Count/Survey Hours")
+        ns("metric"), "Data Type", c(
+          "Raw Count" = "Raw Count",
+          "Count/Field Hour" = "Count/Survey Hours"
+        )
       )),
       column(3, selectInput(
         ns("layout"), "Layout",
@@ -42,7 +45,7 @@ compareUI <- function(id, species) {
     plotlyOutput(ns("plot"), height = "auto"),
     p(
       class = "cbc-note",
-      "Separate graphs each have their own scale, which helps when one species is far more numerous than another. Birds seen only in count week are plotted as 0. Gaps in the per-hour lines are years without effort data."
+      "Separate graphs each have their own scale, which helps when one species is far more numerous than another. Birds seen only in count week are plotted as 0. Per-hour figures use field hours, not feeder hours. Gaps in the lines are years without field hours."
     ),
     div(
       class = "cbc-actions",
@@ -76,7 +79,7 @@ compareServer <- function(id, cbc_long) {
       d <- cbc_long[cbc_long$Species %in% input$species, ]
       d$Value <- pmax(d$Count, 0)
       if (per_hour()) {
-        d$Value <- d$Value / d$total_hours
+        d$Value <- d$Value / d$field_hours
       }
       d
     })
@@ -90,7 +93,7 @@ compareServer <- function(id, cbc_long) {
       used <- slots()
       species <- intersect(input$species, names(used))
       req(length(species) == length(input$species))
-      y_title <- if (per_hour()) "Birds per survey hour" else "Birds counted"
+      y_title <- if (per_hour()) "Birds per field hour" else "Birds counted"
       separate <- input$layout == "separate" && length(species) > 1
       height <- if (separate) 60 + 190 * length(species) else 460
       one <- function(s, p = plot_ly(height = height)) {

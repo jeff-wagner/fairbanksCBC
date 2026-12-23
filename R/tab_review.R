@@ -79,7 +79,7 @@ reviewServer <- function(id, cbc_long, effort_long) {
         ),
         tile("Birds counted", birds_by_year),
         tile("Participants", effort_by_year("participants")),
-        tile("Survey hours", effort_by_year("total_hours")),
+        tile("Field hours", effort_by_year("field_hours"), "Not counting feeder watching"),
         tile("Miles covered", effort_by_year("total_miles"))
       )
     })

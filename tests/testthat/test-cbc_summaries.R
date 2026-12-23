@@ -7,8 +7,7 @@ make <- function(species, counts, hours = rep(10, length(years))) {
     Species = species,
     Year = years,
     Count = counts,
-    total_hours = hours,
-    Count_total_hours = counts / hours
+    field_hours = hours
   )
 }
 birds <- rbind(
@@ -70,12 +69,34 @@ test_that("changes skip counts without effort data", {
     Species = "Nuthatch",
     Year = yrs,
     Count = c(999, rep(1, 10), rep(4, 10)),
-    total_hours = hours
+    field_hours = hours
   )
   ch <- species_changes(d)
   expect_equal(ch$Ratio, 4)
   expect_equal(ch$Change, "Increasing")
   expect_equal(attr(ch, "early"), c(2001, 2010))
+})
+
+test_that("changes give a range, allow for many species and mark absences", {
+  hours <- rep(c(50, 100), each = 10)
+  noisy <- c(3, 0, 9, 1, 5, 2, 8, 0, 4, 6)
+  d <- do.call(rbind, list(
+    make("Steady", rep(c(20, 40), each = 10), hours), # same birds per hour
+    make("Doubled", rep(c(20, 80), each = 10), hours),
+    make("Noisy", c(noisy, 3 * noisy), hours),
+    make("New", rep(c(0, 5), each = 10), hours),
+    make("Gone", rep(c(5, 0), each = 10), hours)
+  ))
+  ch <- species_changes(d)
+  row <- function(s) ch[ch$Species == s, ]
+  expect_equal(row("Steady")$Ratio, 1)
+  expect_equal(row("Doubled")$Ratio, 2)
+  expect_true(row("Doubled")$Low < 2 && row("Doubled")$High > 2)
+  expect_equal(row("Doubled")$Change, "Increasing")
+  expect_equal(row("Noisy")$Change, "Unclear")
+  expect_equal(row("New")$Change, "Only in latest")
+  expect_equal(row("Gone")$Change, "Only in earlier")
+  expect_true(all(ch$AdjustedP >= ch$P, na.rm = TRUE))
 })
 
 test_that("recent mean needs a full set of previous counts", {

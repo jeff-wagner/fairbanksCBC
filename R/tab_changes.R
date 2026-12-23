@@ -4,13 +4,13 @@ changesUI <- function(id) {
   ns <- NS(id)
   tagList(
     h2("Increasing & Decreasing Species"),
-    p("Which birds are we finding more or less often? This compares the average number of birds per survey hour in the latest 10 counts with an earlier set of 10 counts."),
+    p("Which birds are we finding more or less often? This compares the number of birds per field hour in the latest 10 counts with an earlier set of 10 counts."),
     fluidRow(
       column(6, selectInput(
         ns("baseline"), "Compare the Latest 10 Counts With",
         c(
           "The 10 counts before them" = "previous",
-          "The first 10 counts with effort data" = "earliest"
+          "The first 10 counts with field hours" = "earliest"
         )
       )),
       column(
@@ -24,7 +24,11 @@ changesUI <- function(id) {
     uiOutput(ns("no_ratio")),
     p(
       class = "cbc-note",
-      "Gray bars are changes small enough, or erratic enough, that they could be ordinary year-to-year variation (Wilcoxon rank-sum test, p of 0.05 or more). With about 30 species tested, one or two colored bars could still be down to chance. Only species found in at least 5 counts of either period are included. Birds per hour is a simple correction: it mixes field and feeder hours and does not account for weather or observer skill."
+      "The thin lines show the range the true change plausibly falls in (95% interval). Gray bars are changes that could be ordinary year-to-year variation. Colored bars pass a test that allows for how many species are compared, so about 1 in 20 of them, at most, should be a false alarm. Only species found in at least 5 counts of either period are included."
+    ),
+    p(
+      class = "cbc-note",
+      "Read this as a guide, not proof of a population change. Birds per field hour is a simple correction that does not account for weather, observer skill or birds counted at feeders: more feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Runs of good or bad years also make the ranges somewhat too narrow."
     )
   )
 }
@@ -46,12 +50,20 @@ changesServer <- function(id, cbc_long) {
       d <- d[is.finite(d$Ratio) & d$Ratio > 0, ]
       d$Species <- factor(d$Species, levels = rev(d$Species))
       d$Log <- log2(d$Ratio)
-      d$Label <- ifelse(
-        d$Ratio >= 1,
-        sprintf("%.1f times as many", d$Ratio),
-        sprintf("down %.0f%%", 100 * (1 - d$Ratio))
+      d$Label <- paste0(
+        ifelse(
+          d$Ratio >= 1,
+          sprintf("%.1f times as many", d$Ratio),
+          sprintf("down %.0f%%", 100 * (1 - d$Ratio))
+        ),
+        sprintf(
+          "<br>Plausible range: %s to %s times",
+          signif(d$Low, 2), signif(d$High, 2)
+        )
       )
-      limit <- max(2, ceiling(max(abs(d$Log))))
+      # Room for the bars, and for all but the very widest ranges
+      reach <- max(abs(log2(c(d$Low, d$High))))
+      limit <- max(2, ceiling(max(abs(d$Log), min(reach, 6))))
       step <- if (limit > 4) 2 else 1
       up <- seq(0, limit, step)
       ticks <- c(-rev(up[-1]), up)
@@ -66,6 +78,12 @@ changesServer <- function(id, cbc_long) {
             p, data = part, x = ~Log, y = ~Species, type = "bar",
             orientation = "h", name = g, marker = list(color = styles[[g]]),
             customdata = ~Label,
+            error_x = list(
+              type = "data", symmetric = FALSE,
+              array = log2(part$High) - part$Log,
+              arrayminus = part$Log - log2(part$Low),
+              color = "#555555", thickness = 1, width = 3
+            ),
             hovertemplate = "%{y}: %{customdata}<extra></extra>"
           )
         }
@@ -76,6 +94,7 @@ changesServer <- function(id, cbc_long) {
           bargap = 0.35,
           xaxis = list(
             title = "Latest vs. earlier",
+            range = c(-limit, limit) * 1.03,
             tickvals = ticks,
             ticktext = ifelse(
               ticks == 0, "Same",
@@ -117,7 +136,10 @@ changesServer <- function(id, cbc_long) {
           EarlierBirdsPerHour = signif(d$Early, 4),
           LatestBirdsPerHour = signif(d$Late, 4),
           Ratio = ifelse(is.finite(d$Ratio), round(d$Ratio, 2), NA),
+          RatioLow = signif(d$Low, 3),
+          RatioHigh = signif(d$High, 3),
           P = signif(d$P, 2),
+          AdjustedP = signif(d$AdjustedP, 2),
           Change = d$Change
         )
       }

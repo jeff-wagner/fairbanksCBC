@@ -21,62 +21,12 @@ options(scipen = 4)
 # App version, shown in the sidebar. Matches the Git tag (v1.2.0) and www/releases.Rmd
 app_version <- trimws(readLines("VERSION", n = 1))
 
-# Load the data
-cbc_data <- read.csv("./data/cbc_data_counts.csv", check.names = FALSE) # bird counts
-cbc_effort <- read.csv("./data/cbc_data_effort.csv", check.names = FALSE) # search effort
+# Load the data. See R/cbc_data.R
+cbc <- load_cbc_data()
+cbc_long <- cbc$counts # bird counts
+effort_long <- cbc$effort # search effort
 
 species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
-
-# Add row for lumped redpolls
-redpolls <- cbc_data %>%
-  filter(
-    Species %in%
-      c("Redpoll sp.", "Common Redpoll (Now Redpoll)", "Hoary Redpoll")
-  ) %>%
-  bind_rows(summarise(
-    .,
-    across(where(is.numeric), sum),
-    across(where(is.character), ~"Redpoll")
-  )) %>%
-  slice_tail(n = 1)
-
-cbc_data <- rbind(redpolls, cbc_data) %>%
-  mutate(
-    Species = case_match(
-      Species,
-      "Common Redpoll (Now Redpoll)" ~ "Common Redpoll",
-      .default = Species
-    )
-  )
-
-# Reshape data to long format
-cbc_long <- cbc_data %>%
-  pivot_longer(
-    cols = -Species,
-    names_to = "Year",
-    values_to = "Count"
-  ) %>%
-  mutate(Year = as.integer(Year))
-
-effort_long <- cbc_effort %>%
-  arrange(effort_type) %>%
-  pivot_longer(
-    cols = -effort_type,
-    names_to = "Year",
-    values_to = "Value"
-  ) %>%
-  mutate(Year = as.integer(Year))
-
-# Add in column for count/effort (total hours)
-effort_hours <- effort_long %>% filter(effort_type == "total_hours")
-cbc_long$total_hours <- NA
-
-for (i in unique(cbc_long$Species)) {
-  cbc_long[cbc_long$Species == i, "total_hours"] <- effort_hours$Value
-}
-
-# Years without effort data stay NA so they are never mistaken for true zeros
-cbc_long$Count_total_hours <- cbc_long$Count / cbc_long$total_hours
 
 # Redpoll species for joint plotting
 redpoll_species <- c(
@@ -95,7 +45,11 @@ dropdown_species <- c(
     setdiff(unique(cbc_long$Species), c(redpoll_species, total_label))
   ))
 )
-dropdown_datatype <- c("Raw Count", "Count/Survey Hours")
+# The values stay as they were so that old shared links still work
+dropdown_datatype <- c(
+  "Raw Count" = "Raw Count",
+  "Count/Field Hour" = "Count/Survey Hours"
+)
 
 # UI. A function, so that shared links can restore the page they came from
 ui <- function(request) dashboardPage(
@@ -290,7 +244,8 @@ server <- function(input, output, session) {
           CountWeekOnly = Count == -1,
           Count = ifelse(Count == -1, 0, Count),
           SurveyHours = total_hours,
-          CountPerHour = Count / total_hours
+          FieldHours = field_hours,
+          CountPerHour = Count / field_hours
         )
     }
   )
@@ -441,7 +396,7 @@ server <- function(input, output, session) {
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
           mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
+            Count_Plot = ifelse(Count == -1, 0, Count_per_hour),
             Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
           )
 
@@ -487,7 +442,7 @@ server <- function(input, output, session) {
           # Mark years without effort data, as on the single-species chart
           add_trace(
             data = species_data %>%
-              filter(Species == "Redpoll", is.na(total_hours)),
+              filter(Species == "Redpoll", is.na(field_hours)),
             x = ~Year,
             y = 0,
             type = 'scatter',
@@ -499,7 +454,7 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              text = paste0(input$species, "<br>Annual Count per Field Hour"),
               font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
@@ -507,7 +462,7 @@ server <- function(input, output, session) {
             ),
             margin = list(t = 85),
             xaxis = list(title = "Year"),
-            yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
+            yaxis = list(title = "Count/Field Hour", range = c(y_min, y_max)),
             showlegend = TRUE,
             legend = list(orientation = "h", y = -0.25)
             #legend = list(title = list(text = "Reported as:"))
@@ -518,10 +473,10 @@ server <- function(input, output, session) {
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
           mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count_total_hours),
+            Count_Plot = ifelse(Count == -1, 0, Count_per_hour),
             Count_Week = case_when(
               Count == -1 ~ "Count Week",
-              is.na(total_hours) ~ "Missing Survey Data",
+              is.na(field_hours) ~ "Missing Survey Data",
               .default = "Count Day"
             )
           )
@@ -573,7 +528,7 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste0(input$species, "<br>Annual Count per Survey Hour"),
+              text = paste0(input$species, "<br>Annual Count per Field Hour"),
               font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
@@ -581,7 +536,7 @@ server <- function(input, output, session) {
             ),
             margin = list(t = 85),
             xaxis = list(title = "Year"),
-            yaxis = list(title = "Count/Survey Hour", range = c(y_min, y_max)),
+            yaxis = list(title = "Count/Field Hour", range = c(y_min, y_max)),
             showlegend = FALSE
           )
       }
@@ -673,7 +628,7 @@ server <- function(input, output, session) {
 
   output$obseffortNote <- renderUI({
     if (input$data_type == "Count/Survey Hours") {
-      tags$p("Unfilled points denote years search effort data is missing.")
+      tags$p("Field hours are hours spent looking for birds by car, foot, ski, snowshoe or other means, not at feeders. Unfilled points denote years without field hours.")
     } else {
       NULL
     }

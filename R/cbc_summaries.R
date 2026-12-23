@@ -2,7 +2,7 @@
 # Summary calculations shared by the app's tabs.
 #
 # These functions take `cbc_long` (one row per species and count year, with
-# columns Species, Year, Count, total_hours and Count_total_hours). In the raw
+# columns Species, Year, Count and field_hours; see R/cbc_data.R). In the raw
 # data a Count of -1 means "seen during count week but not on count day".
 #
 # Comparisons use the previous N *counts*, not calendar years, because there
@@ -156,48 +156,87 @@ watch_list <- function(cbc_long) {
   out
 }
 
-# Compare average birds per survey hour between the latest N counts and an
-# earlier set. Counts without effort data are skipped.
+# Ratio of the later to the earlier rate, with a 95% interval and p-value.
+#
+# A quasi-Poisson model of the counts with field hours as an offset. The
+# dispersion lets the interval widen for species whose numbers swing from year
+# to year. It is never taken as less than 1 (plain Poisson), so that a run of
+# similar small counts doesn't look more certain than it is.
+rate_ratio <- function(count, hours, late) {
+  if (!any(count[late] > 0) || !any(count[!late] > 0)) {
+    return(c(Low = NA_real_, High = NA_real_, P = NA_real_))
+  }
+  fit <- stats::glm(
+    count ~ late, offset = log(hours), family = stats::quasipoisson()
+  )
+  s <- summary(fit, dispersion = max(1, summary(fit)$dispersion))$coefficients
+  b <- s["lateTRUE", "Estimate"]
+  se <- s["lateTRUE", "Std. Error"]
+  df <- fit$df.residual
+  reach <- stats::qt(0.975, df) * se
+  c(
+    Low = exp(b - reach),
+    High = exp(b + reach),
+    P = 2 * stats::pt(-abs(b / se), df)
+  )
+}
+
+# Compare birds per field hour between the latest N counts and an earlier set.
+# Counts without field hours are skipped.
 species_changes <- function(cbc_long, baseline = c("previous", "earliest")) {
   baseline <- match.arg(baseline)
   data <- identified_species(cbc_long)
-  data <- data[!is.na(data$total_hours) & data$total_hours > 0, ]
-  data$Rate <- pmax(data$Count, 0, na.rm = TRUE) / data$total_hours
-  m <- count_matrix(data, "Rate")
+  data <- data[!is.na(data$field_hours) & data$field_hours > 0, ]
+  data$Birds <- pmax(data$Count, 0, na.rm = TRUE)
+  m <- count_matrix(data, "Birds")
+  hours <- data$field_hours[match(colnames(m), data$Year)]
   n <- ncol(m)
   stopifnot(n >= 2 * RECENT_COUNTS)
-  late <- m[, (n - RECENT_COUNTS + 1):n, drop = FALSE]
+  late <- (n - RECENT_COUNTS + 1):n
   early <- if (baseline == "previous") {
-    m[, (n - 2 * RECENT_COUNTS + 1):(n - RECENT_COUNTS), drop = FALSE]
+    late - RECENT_COUNTS
   } else {
-    m[, seq_len(RECENT_COUNTS), drop = FALSE]
+    seq_len(RECENT_COUNTS)
   }
 
-  out <- data.frame(
-    Species = rownames(m),
-    Early = unname(rowMeans(early)),
-    Late = unname(rowMeans(late))
-  )
   # Half the counts in at least one period, so a few stray birds don't
   # show up as a huge percentage change
-  out <- out[rowSums(early > 0) >= 5 | rowSums(late > 0) >= 5, ]
-  out$Ratio <- out$Late / out$Early
-  out$P <- vapply(
-    out$Species,
-    function(s) {
-      suppressWarnings(stats::wilcox.test(late[s, ], early[s, ])$p.value)
-    },
-    numeric(1)
+  m <- m[
+    rowSums(m[, early, drop = FALSE] > 0) >= 5 |
+      rowSums(m[, late, drop = FALSE] > 0) >= 5, ,
+    drop = FALSE
+  ]
+  used <- c(early, late)
+  tests <- vapply(
+    rownames(m),
+    function(s) rate_ratio(m[s, used], hours[used], used %in% late),
+    numeric(3)
   )
+  out <- data.frame(
+    Species = rownames(m),
+    Early = unname(rowSums(m[, early, drop = FALSE])) / sum(hours[early]),
+    Late = unname(rowSums(m[, late, drop = FALSE])) / sum(hours[late]),
+    t(tests),
+    row.names = NULL
+  )
+  out$Ratio <- out$Late / out$Early
+  # Benjamini-Hochberg: of the species called increasing or decreasing, about
+  # 5% at most are expected to be false alarms
+  out$AdjustedP <- stats::p.adjust(out$P, "BH")
   out$Change <- ifelse(
-    out$P >= 0.05 | is.na(out$P),
-    "Unclear",
-    ifelse(out$Ratio > 1, "Increasing", "Decreasing")
+    is.na(out$P),
+    ifelse(out$Late > 0, "Only in latest", "Only in earlier"),
+    ifelse(
+      out$AdjustedP >= 0.05,
+      "Unclear",
+      ifelse(out$Ratio > 1, "Increasing", "Decreasing")
+    )
   )
   out <- out[order(-out$Ratio, out$Species), ]
   rownames(out) <- NULL
-  attr(out, "early") <- range(as.integer(colnames(early)))
-  attr(out, "late") <- range(as.integer(colnames(late)))
+  years <- as.integer(colnames(m))
+  attr(out, "early") <- range(years[early])
+  attr(out, "late") <- range(years[late])
   out
 }
 
