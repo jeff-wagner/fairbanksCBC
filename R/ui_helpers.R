@@ -1,15 +1,4 @@
-# Small pieces of UI and chart styling shared by the tabs
-
-# Fixed colour order for species in multi-species charts
-SERIES_COLORS <- c("#257de0", "#f47230", "#00b894", "#f2a600")
-UP_COLOR <- "#257de0"
-DOWN_COLOR <- "#ec4647"
-MUTED_COLOR <- "#c2c2c2"
-
-# Map colors for change per decade, by the log2 of the ratio: from a quarter as
-# many (-2) through no change to four times as many (2). The scale is the same
-# for every species, so maps can be compared. Larger changes get the end color.
-TREND_RAMP <- c("#9c1c1f", DOWN_COLOR, "#f1f1f1", UP_COLOR, "#0f4587")
+# Small pieces of UI shared by the tabs. Chart styling is in charts.R
 
 format_number <- function(x, digits = 0) {
   ifelse(
@@ -19,65 +8,8 @@ format_number <- function(x, digits = 0) {
   )
 }
 
-# Always show the toolbar so people can find the "download as image" button
-chart_tools <- function(p, filename) {
-  plotly::config(
-    p,
-    displaylogo = FALSE,
-    displayModeBar = TRUE,
-    modeBarButtonsToRemove = c(
-      "select2d", "lasso2d", "autoScale2d", "zoomIn2d", "zoomOut2d",
-      "hoverClosestCartesian", "hoverCompareCartesian", "toggleSpikelines"
-    ),
-    toImageButtonOptions = list(
-      format = "png",
-      filename = file_slug(filename),
-      scale = 2
-    )
-  )
-}
-
-# Open circles at 0 for years whose rate is unknown. Skipped when there are no
-# such years, because an empty trace would add a stray point at year 0.
-mark_missing_effort <- function(p, missing) {
-  if (!nrow(missing)) {
-    return(p)
-  }
-  plotly::add_trace(
-    p,
-    data = missing,
-    x = ~Year,
-    y = 0,
-    type = "scatter",
-    mode = "markers",
-    marker = list(size = 8, color = "black", symbol = "circle-open"),
-    hovertext = "No effort data",
-    hoverinfo = "x+text",
-    name = "No effort data"
-  )
-}
-
 # Trend lines on the species graphs start here at the earliest
 TREND_START <- 1995
-
-# Dashed trend line with its 95% band. `trend` comes from species_trend()
-add_trend <- function(p, trend) {
-  if (is.null(trend)) {
-    return(p)
-  }
-  p %>%
-    plotly::add_ribbons(
-      data = trend$line, x = ~Year, ymin = ~Low, ymax = ~High,
-      fillcolor = "rgba(0,0,0,0.08)", line = list(width = 0),
-      name = "Trend range", hoverinfo = "skip", showlegend = FALSE,
-      inherit = FALSE
-    ) %>%
-    plotly::add_trace(
-      data = trend$line, x = ~Year, y = ~Fit, type = "scatter", mode = "lines",
-      line = list(color = "#333333", width = 2, dash = "dash"),
-      name = "Trend", hoverinfo = "skip", inherit = FALSE
-    )
-}
 
 # The trend in words, below the graph
 trend_note <- function(trend, field_only) {

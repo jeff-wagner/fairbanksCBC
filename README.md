@@ -19,6 +19,7 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * All-time Species Records: a sortable table of highs, firsts and rarities
 * Data and graph downloads, and shareable links
 * Google Analytics (`www/google-analytics.html`) measures how users interact with the app
+* All figures share one style, set in `R/charts.R`
 * The application layout is made with [**shinydashboard**](https://rstudio.github.io/shinydashboard/)
 
 **Planned Updates**

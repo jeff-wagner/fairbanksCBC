@@ -71,3 +71,12 @@ p {
 
 /* Sub-tabs, clear of the share button above */
 #species_tab { margin-top: 12px; }
+
+/* Headings and figures in the same font as the text */
+.content h1, .content h2, .content h3, .content h4, .box-title { font-family: 'Inter', sans-serif !important; }
+.content h2 { font-weight: 600; font-size: 28px; }
+.box-header .box-title { font-weight: 600; font-size: 16px; }
+
+/* Every figure is a white card, like the tiles and species card */
+.content .plotly.html-widget { border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #ddd; margin-bottom: 12px; }
+.content .box .plotly.html-widget { box-shadow: none; margin-bottom: 0; }

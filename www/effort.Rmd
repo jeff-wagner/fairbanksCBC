@@ -5,8 +5,8 @@ Choose a measure of effort to see how it has changed. Move the cursor over a poi
 <details>
 <summary>What do the hours include?</summary>
 <ul>
-<li><strong>field_hours</strong> adds up the hours by car, foot, ski, snowshoe and other means. The per-hour figures in the app use it.</li>
-<li><strong>total_hours</strong> also includes feeder hours in most years, but not all.</li>
-<li><strong>avg_bird/hr</strong> is the figure published at the time, which did not always use the same hours.</li>
+<li><strong>Field hours</strong> add up the hours by car, foot, ski, snowshoe and other means. The per-hour figures in the app use them.</li>
+<li><strong>Total hours</strong> also include feeder hours in most years, but not all.</li>
+<li><strong>Published birds per hour</strong> is the figure published at the time, which did not always use the same hours.</li>
 </ul>
 </details>

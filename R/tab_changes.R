@@ -26,7 +26,6 @@ changesUI <- function(id) {
         downloadButton(ns("download"), "Download table (CSV)")
       )
     ),
-    uiOutput(ns("periods")),
     plotlyOutput(ns("plot"), height = "auto"),
     uiOutput(ns("no_ratio")),
     p(
@@ -49,14 +48,6 @@ changesServer <- function(id, cbc_long, field_long) {
       if (input$birds == "field") field_long else cbc_long,
       input$baseline
     ))
-
-    output$periods <- renderUI({
-      span <- function(x) paste(x, collapse = "\u2013")
-      p(tags$strong(paste0(
-        span(attr(changes(), "late")), " compared with ",
-        span(attr(changes(), "early"))
-      )))
-    })
 
     output$plot <- renderPlotly({
       d <- changes()
@@ -83,7 +74,7 @@ changesServer <- function(id, cbc_long, field_long) {
       styles <- list(
         Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = MUTED_COLOR
       )
-      p <- plot_ly(height = 160 + 22 * nrow(d))
+      p <- plot_ly(height = 135 + 22 * nrow(d))
       for (g in names(styles)) {
         part <- d[d$Change == g, ]
         if (nrow(part)) {
@@ -95,34 +86,42 @@ changesServer <- function(id, cbc_long, field_long) {
               type = "data", symmetric = FALSE,
               array = log2(part$High) - part$Log,
               arrayminus = part$Log - log2(part$Low),
-              color = "#555555", thickness = 1, width = 3
+              color = "#555555", thickness = 1, width = 0
             ),
             hovertemplate = "%{y}: %{customdata}<extra></extra>"
           )
         }
       }
+      span <- function(period) {
+        paste(attr(changes(), period), collapse = "\u2013")
+      }
       p %>%
         layout(
           barmode = "overlay",
           bargap = 0.35,
-          xaxis = list(
-            title = "Latest vs. earlier",
+          xaxis = chart_axis(
             range = c(-limit, limit) * 1.03,
             tickvals = ticks,
             ticktext = ifelse(
               ticks == 0, "Same",
               ifelse(ticks > 0, paste0(2^ticks, "x"), paste0("1/", 2^-ticks))
             ),
-            gridcolor = "#e7e7e7", zerolinecolor = "#666666"
+            zerolinecolor = "#666666"
           ),
-          yaxis = list(
-            title = "", automargin = TRUE,
+          yaxis = chart_axis(
+            showgrid = FALSE, ticksuffix = " ",
             categoryorder = "array", categoryarray = levels(d$Species)
-          ),
-          legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom"),
-          margin = list(t = 105)
+          )
         ) %>%
-        chart_tools(paste("increasing-decreasing", input$birds))
+        chart_style(
+          "Latest and earlier counts",
+          paste0(
+            if (input$birds == "field") "Field birds" else "Birds",
+            " per field hour, ", span("late"), " vs. ", span("early")
+          ),
+          paste("increasing-decreasing", input$birds),
+          legend = "top"
+        )
     })
 
     # A ratio needs birds in both periods

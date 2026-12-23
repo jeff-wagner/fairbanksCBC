@@ -92,16 +92,10 @@ areasServer <- function(id, birds, shapes) {
 
     output$heading <- renderUI({
       if (!has_result()) {
-        return(p(paste0(
+        p(paste0(
           input$species, " is not found in enough areas and years to compare trends among areas. Choose \u201cBirds per hour\u201d to see where it is found, or see its overall trend on the Species Observations page."
-        )))
+        ))
       }
-      years <- paste(attr(result(), "years"), collapse = "\u2013")
-      p(tags$strong(paste0(
-        input$species, ", ",
-        if (is_trend()) "change in birds per field hour per decade, " else "birds per field hour, ",
-        years
-      )))
     })
 
     output$charts <- renderUI({
@@ -112,6 +106,12 @@ areasServer <- function(id, birds, shapes) {
         column(5, plotlyOutput(ns("chart"), height = "540px"))
       )
     })
+
+    years <- reactive(paste(attr(result(), "years"), collapse = "\u2013"))
+    measure <- reactive(paste0(
+      if (is_trend()) "Change per decade in birds" else "Birds",
+      " per field hour, ", years()
+    ))
 
     output$map <- renderPlotly({
       d <- result()
@@ -136,10 +136,8 @@ areasServer <- function(id, birds, shapes) {
       labels <- shapes[shapes$Kind == "label", ]
       p %>%
         layout(
-          showlegend = FALSE,
           xaxis = hidden,
           yaxis = c(hidden, list(scaleanchor = "x", scaleratio = 1)),
-          margin = list(l = 0, r = 0, b = if (is_trend()) 65 else 5, t = 35),
           annotations = lapply(seq_len(nrow(labels)), function(i) {
             list(
               x = labels$KmEast[i], y = labels$KmNorth[i],
@@ -148,11 +146,14 @@ areasServer <- function(id, birds, shapes) {
                 d$Label[d$Area == labels$Area[i]]
               ),
               showarrow = FALSE, bgcolor = "rgba(255,255,255,0.85)",
-              borderpad = 2, font = list(size = 11, color = "#222222")
+              borderpad = 2, font = list(size = 11, color = "#333333")
             )
           })
         ) %>%
-        chart_tools(paste("count-areas-map", input$species))
+        chart_style(
+          input$species, measure(), paste("count-areas-map", input$species),
+          margin = list(l = 10, r = 10, b = if (is_trend()) 65 else 10)
+        )
     })
 
     output$chart <- renderPlotly({
@@ -167,14 +168,16 @@ areasServer <- function(id, birds, shapes) {
           ) %>%
             layout(
               bargap = 0.35,
-              xaxis = list(title = "Birds per field hour", rangemode = "tozero"),
-              yaxis = list(
-                title = "", automargin = TRUE, ticksuffix = " ",
+              xaxis = chart_axis(rangemode = "tozero"),
+              yaxis = chart_axis(
+                showgrid = FALSE, ticksuffix = " ",
                 categoryorder = "array", categoryarray = d$Area
-              ),
-              margin = list(t = 35)
+              )
             ) %>%
-            chart_tools(paste("count-areas-rate", input$species))
+            chart_style(
+              paste(input$species, "by area"), measure(),
+              paste("count-areas-rate", input$species)
+            )
         )
       }
       # The average goes at the bottom, apart from the areas
@@ -213,24 +216,26 @@ areasServer <- function(id, birds, shapes) {
       }
       p %>%
         layout(
-          showlegend = TRUE,
-          legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom"),
-          xaxis = list(
-            title = "Change per decade", range = c(-reach, reach),
+          xaxis = chart_axis(
+            range = c(-reach, reach),
             tickvals = log2(ticks),
             ticktext = ifelse(
               ticks == 1, "Same",
               ifelse(ticks > 1, paste0(ticks, "x"), paste0("1/", 1 / ticks))
             ),
-            gridcolor = "#e7e7e7", zerolinecolor = "#666666"
+            zerolinecolor = "#666666"
           ),
-          yaxis = list(
-            title = "", automargin = TRUE, ticksuffix = " ",
+          yaxis = chart_axis(
+            ticksuffix = " ",
             categoryorder = "array", categoryarray = d$Area
-          ),
-          margin = list(t = 75)
+          )
         ) %>%
-        chart_tools(paste("count-areas-trend", input$species))
+        chart_style(
+          paste(input$species, "by area"),
+          "Change per decade, with 95% interval",
+          paste("count-areas-trend", input$species),
+          legend = "top"
+        )
     })
 
     output$note <- renderUI({

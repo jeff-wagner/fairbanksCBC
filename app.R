@@ -54,6 +54,27 @@ dropdown_datatype <- c(
   "Field Birds/Field Hour (2003 on)" = "Field Birds"
 )
 
+# Plain names for the effort measures; the values match the data file
+dropdown_effort <- c(
+  "Field hours" = "field_hours",
+  "Total hours" = "total_hours",
+  "Hours by car" = "hours_car",
+  "Hours on foot" = "hours_foot",
+  "Hours by ski or snowshoe" = "hours_ski_snowshoe",
+  "Hours by other means" = "hours_other",
+  "Hours at feeders" = "hours_feeder",
+  "Total miles" = "total_miles",
+  "Miles by car" = "miles_car",
+  "Miles on foot" = "miles_foot",
+  "Miles by ski or snowshoe" = "miles_ski_snowshoe",
+  "Miles by other means" = "miles_other",
+  "Participants" = "participants",
+  "Parties" = "parties",
+  "Published birds per hour" = "avg_bird/hr",
+  "Published birds per participant" = "avg_bird/participant"
+)
+stopifnot(setequal(dropdown_effort, effort_long$effort_type))
+
 next_count <- max(cbc_long$Year) + 1
 
 # Sub-tabs of Species Observations. Two of them used to be tabs of their own, so
@@ -173,14 +194,12 @@ ui <- function(request) dashboardPage(
                 )
               )
             ),
-            column(
-              12,
+            div(
               plotlyOutput("cbcPlot") %>%
-                shinycssloaders::withSpinner(color = "green"),
+                shinycssloaders::withSpinner(color = UP_COLOR),
               uiOutput("trendNote"),
-              uiOutput("redPointNote"),
               uiOutput("redpollNote"),
-              uiOutput("obseffortNote"),
+              uiOutput("fieldNote"),
               div(
                 class = "cbc-actions",
                 downloadButton("download_species", "Download data (CSV)"),
@@ -209,17 +228,15 @@ ui <- function(request) dashboardPage(
           selectInput(
             "effort_type",
             "Select Observer Effort Type:",
-            choices = unique(effort_long$effort_type),
+            choices = dropdown_effort,
             selected = NULL,
             multiple = FALSE,
             selectize = TRUE
           )
         )),
-        column(
-          12,
+        div(
           plotlyOutput("effortPlot") %>%
-            shinycssloaders::withSpinner(color = "green"),
-          uiOutput("effortNote"),
+            shinycssloaders::withSpinner(color = UP_COLOR),
           downloadButton("download_effort", "Download all effort data (CSV)")
         )
       ),
@@ -323,10 +340,6 @@ server <- function(input, output, session) {
     }
   })
 
-  output$cbcPlot <- renderPlotly({
-    chart_tools(species_plot(), paste("fairbanks-cbc", input$species))
-  })
-
   # Trend line for the per-hour graphs; NULL if there is too little to go on
   trend <- reactive({
     if (input$data_type == "Raw Count") {
@@ -336,329 +349,29 @@ server <- function(input, output, session) {
     species_trend(rates[rates$Species == input$species, ], from = TREND_START)
   })
 
-  species_plot <- reactive({
-    # Determine which dataset to plot
-    if (input$data_type == "Raw Count") {
-      # Determine which species to plot
-      if (input$species == "Redpoll") {
-        species_data <- cbc_long %>% filter(Species %in% redpoll_species)
-
-        # Convert -1 counts to 0 but mark them
-        species_data <- species_data %>%
-          mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count),
-            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
-          )
-
-        # Create interactive plot
-        # for y-axis scale
-        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-
-        if (y_max == 0) {
-          y_min <- -0.05 # or some small fixed value
-          y_max <- 0.5 # small positive value to create visible range
-        } else {
-          y_min <- -0.05 * y_max
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
-        }
-
-        plot_ly() %>%
-          # Add trace for lumped "Redpoll" totals in its own legend group
-          add_trace(
-            data = species_data %>% filter(Species == "Redpoll"),
-            x = ~Year,
-            y = ~Count_Plot,
-            type = 'scatter',
-            mode = 'lines+markers',
-            marker = list(size = 8),
-            name = "Redpoll (lumped total)",
-            legendgroup = "total_group",
-            #legendgrouptitle = list(text = "Lumped total:"),
-            visible = TRUE
-          ) %>%
-          # Add traces for other reported species names with their own legend group
-          add_trace(
-            data = species_data %>% filter(Species != "Redpoll"),
-            x = ~Year,
-            y = ~Count_Plot,
-            type = 'scatter',
-            mode = 'lines+markers',
-            marker = list(size = 8),
-            name = ~Species,
-            #legendgroup = "reported_species",
-            #legendgrouptitle = list(text = "Reported as:"),
-            visible = "legendonly"
-          ) %>%
-          layout(
-            title = list(
-              text = paste0(input$species, "<br>Annual Raw Count"),
-              font = list(family = "Arial Black", size = 15),
-              xanchor = "center",
-              yanchor = "top",
-              pad = list(t = 30) # leaves room for the toolbar above
-            ),
-            margin = list(t = 85),
-            xaxis = list(title = "Year"),
-            yaxis = list(title = "Count", range = c(y_min, y_max)),
-            showlegend = TRUE,
-            legend = list(orientation = "h", y = -0.25)
-            #legend = list(title = list(text = "Reported as:"))
-          )
-      } else {
-        species_data <- cbc_long %>% filter(Species == input$species)
-
-        # Convert -1 counts to 0 but mark them
-        species_data <- species_data %>%
-          mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count),
-            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
-          )
-
-        # Create interactive plot
-        # for y-axis scale
-        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-
-        if (y_max == 0) {
-          y_min <- -0.05 # or some small fixed value
-          y_max <- 0.5 # small positive value to create visible range
-        } else {
-          y_min <- -0.05 * y_max
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
-        }
-
-        plot_ly(
-          species_data,
-          x = ~Year,
-          y = ~Count_Plot,
-          type = 'scatter',
-          mode = 'lines+markers',
-          marker = list(
-            size = 8,
-            color = ~ ifelse(Count_Week == "Count Week", "red", "#1f77b4")
-          ),
-          line = list(color = 'grey')
-        ) %>%
-          layout(
-            title = list(
-              text = paste0(input$species, "<br>Annual Raw Count"),
-              font = list(family = "Arial Black", size = 15),
-              xanchor = "center",
-              yanchor = "top",
-              pad = list(t = 30) # leaves room for the toolbar above
-            ),
-            margin = list(t = 85),
-            xaxis = list(title = "Year"),
-            yaxis = list(title = "Count", range = c(y_min, y_max)),
-            showlegend = FALSE
-          )
-      }
-    } else {
-      field_only <- input$data_type == "Field Birds"
-      rates <- if (field_only) field_long else cbc_long
-      rate_title <- paste0(
-        input$species, "<br>Annual ",
-        if (field_only) "Field Birds" else "Count", " per Field Hour"
-      )
-      # Determine which species to plot
-      if (input$species == "Redpoll") {
-        species_data <- rates %>% filter(Species %in% redpoll_species)
-
-        # Convert -1 counts to 0 but mark them
-        species_data <- species_data %>%
-          mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count_per_hour),
-            Count_Week = ifelse(Count == -1, "Count Week", "Count Day")
-          )
-
-        # Create interactive plot
-        # for y-axis scale
-        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-
-        if (y_max == 0) {
-          y_min <- -0.05 # or some small fixed value
-          y_max <- 0.5 # small positive value to create visible range
-        } else {
-          y_min <- -0.05 * y_max
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
-        }
-
-        plot_ly() %>%
-          # Add trace for lumped "Redpoll" totals in its own legend group
-          add_trace(
-            data = species_data %>% filter(Species == "Redpoll"),
-            x = ~Year,
-            y = ~Count_Plot,
-            type = 'scatter',
-            mode = 'lines+markers',
-            marker = list(size = 8),
-            name = "Redpoll (lumped total)",
-            legendgroup = "total_group",
-            #legendgrouptitle = list(text = "Lumped total:"),
-            visible = TRUE
-          ) %>%
-          # Add traces for other reported species names with their own legend group
-          add_trace(
-            data = species_data %>% filter(Species != "Redpoll"),
-            x = ~Year,
-            y = ~Count_Plot,
-            type = 'scatter',
-            mode = 'lines+markers',
-            marker = list(size = 8),
-            name = ~Species,
-            #legendgroup = "reported_species",
-            #legendgrouptitle = list(text = "Reported as:"),
-            visible = "legendonly"
-          ) %>%
-          # Mark years without effort data, as on the single-species chart
-          mark_missing_effort(
-            filter(species_data, Species == "Redpoll", is.na(field_hours))
-          ) %>%
-          add_trend(trend()) %>%
-          layout(
-            title = list(
-              text = rate_title,
-              font = list(family = "Arial Black", size = 15),
-              xanchor = "center",
-              yanchor = "top",
-              pad = list(t = 30) # leaves room for the toolbar above
-            ),
-            margin = list(t = 85),
-            xaxis = list(title = "Year"),
-            yaxis = list(title = if (field_only) "Field Birds/Field Hour" else "Count/Field Hour", range = c(y_min, y_max)),
-            showlegend = TRUE,
-            legend = list(orientation = "h", y = -0.25)
-            #legend = list(title = list(text = "Reported as:"))
-          )
-      } else {
-        species_data <- rates %>% filter(Species == input$species)
-
-        # Convert -1 counts to 0 but mark them
-        species_data <- species_data %>%
-          mutate(
-            Count_Plot = ifelse(Count == -1, 0, Count_per_hour),
-            Count_Week = case_when(
-              Count == -1 ~ "Count Week",
-              is.na(field_hours) ~ "Missing Survey Data",
-              .default = "Count Day"
-            )
-          )
-
-        # Create interactive plot
-        # for y-axis scale
-        y_max <- max(species_data$Count_Plot, na.rm = TRUE)
-
-        if (y_max == 0) {
-          y_min <- -0.05 # or some small fixed value
-          y_max <- 0.5 # small positive value to create visible range
-        } else {
-          y_min <- -0.05 * y_max
-          y_max <- max(species_data$Count_Plot, na.rm = TRUE) * 1.1
-        }
-
-        plot_ly(type = 'scatter', mode = 'markers') %>%
-          add_trend(trend()) %>%
-          add_trace(
-            data = filter(species_data, Count_Week != "Missing Survey Data"),
-            x = ~Year,
-            y = ~Count_Plot,
-            marker = list(
-              size = 8,
-              symbol = ~ case_when(
-                Count_Week == "Count Week" ~ "circle",
-                Count_Week == "Count Day" ~ "circle",
-                Count_Week == "Missing Survey Data" ~ "None"
-              ),
-              color = ~ case_when(
-                Count_Week == "Count Week" ~ "red",
-                Count_Week == "Count Day" ~ "#1f77b4",
-                Count_Week == "Missing Survey Data" ~ "black"
-              )
-            )
-          ) %>%
-          mark_missing_effort(
-            filter(species_data, Count_Week == "Missing Survey Data")
-          ) %>%
-          add_lines(
-            data = filter(species_data, Count_Week != "Missing Survey Data"),
-            x = ~Year,
-            y = ~Count_Plot,
-            line = list(color = 'grey')
-          ) %>%
-          layout(
-            title = list(
-              text = rate_title,
-              font = list(family = "Arial Black", size = 15),
-              xanchor = "center",
-              yanchor = "top",
-              pad = list(t = 30) # leaves room for the toolbar above
-            ),
-            margin = list(t = 85),
-            xaxis = list(title = "Year"),
-            yaxis = list(title = if (field_only) "Field Birds/Field Hour" else "Count/Field Hour", range = c(y_min, y_max)),
-            showlegend = FALSE
-          )
-      }
+  output$cbcPlot <- renderPlotly({
+    field_only <- input$data_type == "Field Birds"
+    data <- if (field_only) field_long else cbc_long
+    # Birds seen only in count week (-1) are drawn at 0 and marked
+    data$Value <- pmax(data$Count, 0)
+    if (input$data_type != "Raw Count") {
+      data$Value <- data$Value / data$field_hours
     }
+    measure <- switch(
+      input$data_type,
+      "Raw Count" = "Birds counted",
+      "Field Birds" = "Field birds per field hour",
+      "Birds per field hour"
+    )
+    parts <- if (input$species == "Redpoll") setdiff(redpoll_species, "Redpoll")
+    species_chart(data, input$species, measure, trend(), parts)
   })
 
   output$effortPlot <- renderPlotly({
-    # Determine which effort metric to plot
-    effort_data <- effort_long %>% filter(effort_type == input$effort_type)
-
-    # for y-axis scale
-    y_max <- max(effort_data$Value, na.rm = TRUE)
-
-    if (y_max == 0) {
-      y_min <- -0.05 # or some small fixed value
-      y_max <- 0.5 # small positive value to create visible range
-    } else {
-      y_min <- -0.05 * y_max
-      y_max <- max(effort_data$Value, na.rm = TRUE) * 1.1
-    }
-
-    # Create interactive plot
-    suppressWarnings({
-      plot_ly(type = 'scatter', mode = 'markers') %>%
-        add_trace(
-          data = effort_data,
-          x = ~Year,
-          y = ~Value,
-          marker = list(size = 8, color = "#1f77b4")
-        ) %>%
-        add_trace(
-          data = filter(effort_data, is.na(Value)),
-          x = ~Year,
-          y = 0,
-          marker = list(size = 8, color = "black", symbol = "circle-open")
-        ) %>%
-        add_lines(
-          data = effort_data,
-          x = ~Year,
-          y = ~Value,
-          line = list(color = 'grey'),
-          connectgaps = TRUE
-        ) %>%
-        layout(
-          title = list(
-            text = paste0("Annual Search Effort<br>", input$effort_type),
-            font = list(family = "Arial Black", size = 15),
-            xanchor = "center",
-            yanchor = "top",
-            pad = list(t = 30) # leaves room for the toolbar above
-          ),
-            margin = list(t = 85),
-          xaxis = list(
-            title = "Year",
-            range = c(min(effort_data$Year) - 2, max(effort_data$Year) + 2)
-          ),
-          yaxis = list(
-            title = paste(input$effort_type),
-            range = c(y_min, y_max)
-          ),
-          showlegend = FALSE
-        ) %>%
-        chart_tools(paste("fairbanks-cbc", input$effort_type))
-    })
+    effort_chart(
+      effort_long[effort_long$effort_type == input$effort_type, ],
+      names(dropdown_effort)[dropdown_effort == input$effort_type]
+    )
   })
 
   output$trendNote <- renderUI({
@@ -667,41 +380,21 @@ server <- function(input, output, session) {
     }
   })
 
-  output$redPointNote <- renderUI({
-    species_data <- cbc_long %>%
-      filter(Species == input$species, Count == -1)
-
-    if (nrow(species_data) > 0) {
-      tags$p(
-        "Red points denote years where this species was observed during count week, but not on the official count day."
-      )
-    } else {
-      NULL
-    }
-  })
-
   output$redpollNote <- renderUI({
     if (input$species == "Redpoll") {
       tags$p(
-        "In July 2024, the American Ornithological Society announced the lumping of the Hoary Redpoll into the Common Redpoll. Thus, prior CBC records have been lumped into a combined total. Click on the defunct species names to toggle prior reporting breakdowns."
+        class = "cbc-note",
+        "Common and Hoary Redpolls were combined into one species in 2024, so earlier records are added together here. Click a name in the legend to see how they were reported."
       )
     } else {
       NULL
     }
   })
 
-  output$obseffortNote <- renderUI({
+  output$fieldNote <- renderUI({
     if (input$data_type == "Field Birds") {
-      tags$p("Birds seen only in count week are shown as 0.")
-    } else if (input$data_type == "Count/Survey Hours") {
-      tags$p("Unfilled points denote years without field hours.")
-    } else {
-      NULL
+      tags$p(class = "cbc-note", "Birds seen only in count week are shown as 0.")
     }
-  })
-
-  output$effortNote <- renderUI({
-    tags$p("Unfilled points denote years search effort data is missing.")
   })
 
   observeEvent(input$link_to_releases, {
