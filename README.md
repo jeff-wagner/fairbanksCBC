@@ -28,9 +28,25 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 
 **Yearly Update**
 
-1. Add the new year's column to `data/cbc_data_counts.csv` (use -1 for count week only) and `data/cbc_data_effort.csv`. All tabs pick up the new year from there.
+1. Add the new year's column to `data/cbc_data_counts.csv` and `data/cbc_data_effort.csv`. All tabs pick up the new year from there.
+   * Counts: use -1 for birds seen in count week only, and 0 for birds not seen.
+   * Effort: leave a cell blank if it was not recorded. A 0 means it really was zero.
+   * `parties` and `participants` include feeder watchers, and `total_hours` includes feeder hours.
+   * Per-hour figures use the hours by car, foot, ski/snowshoe and other means, not feeder hours, so check those first.
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
-3. Run the tests with `testthat::test_dir("tests/testthat")`.
+3. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
+4. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.
+5. Release a new minor version (see below), then deploy.
+
+**Deploying**
+
+Merging to GitHub does not update the live app. After a release, from an up-to-date `main` in the local app folder:
+
+```
+Rscript -e "rsconnect::deployApp(appId = '01a20f7d-9929-5f9b-907a-3cc69dce67ec', account = 'jeff-wagner', server = 'connect.posit.cloud', appFiles = system('git ls-files', intern = TRUE))"
+```
+
+The `appId` makes this update the existing app rather than create another. Then open the app and check the version number in the sidebar.
 
 **Versions**
 

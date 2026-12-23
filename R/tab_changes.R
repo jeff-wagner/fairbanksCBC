@@ -24,7 +24,7 @@ changesUI <- function(id) {
     uiOutput(ns("no_ratio")),
     p(
       class = "cbc-note",
-      "The thin lines show the range the true change plausibly falls in (95% interval). Gray bars are changes that could be ordinary year-to-year variation. Colored bars pass a test that allows for how many species are compared, so about 1 in 20 of them, at most, should be a false alarm. Only species found in at least 5 counts of either period are included."
+      "The thin lines show the range the true change plausibly falls in (95% interval); some continue past the edge of the graph. Gray bars are changes that could be ordinary year-to-year variation. Colored bars pass a test that allows for how many species are compared, so about 1 in 20 of them, at most, should be a false alarm. Only species found in at least 5 counts of either period are included."
     ),
     p(
       class = "cbc-note",
