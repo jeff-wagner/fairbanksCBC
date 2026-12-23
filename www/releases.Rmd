@@ -5,6 +5,24 @@ Click on a version to view its source code on GitHub.
 <br>
 
 
+### [v2.0.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v2.0.0) (2026-12-22)
+
+> New <a href="#" class="tab-link" data-tab="areas">Count Areas</a> tab: a map of where each species is found, and how trends differ among the nine count areas
+>
+>
+> <a href="#" class="tab-link" data-tab="obs">Species Observations</a> now shows trends since 2003 from a Bayesian model, with 95% intervals and the chance of a real change. <a href="#" class="tab-link" data-tab="compare">Compare Species</a> and <a href="#" class="tab-link" data-tab="changes">Changes in All Species</a> (formerly Increasing & Decreasing) are now part of it, and use the same trends
+>
+>
+> Birds per hour now counts only birds found in the field, not at feeders, and starts in 2003. New <a href="#" class="tab-link" data-tab="methods">Modeling Methods</a> page explains how trends are worked out
+>
+>
+> Corrected some past counts and search effort: species counts for 2003-2024 now equal the sum of the count areas
+>
+>
+> Matching style for all graphs, shorter captions and a reordered menu. Records & Rarities is now <a href="#" class="tab-link" data-tab="records">All-time Species Records</a>
+
+<br>
+
 ### [v1.2.1](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.2.1) (2026-12-22)
 
 > Clearer home page introduction, with a link to Audubon's Christmas Bird Count page
