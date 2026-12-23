@@ -32,6 +32,16 @@ The <i> Fairbanks CBC Data Portal</i> is an app that let you visualize the Arcti
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
 3. Run the tests with `testthat::test_dir("tests/testthat")`.
 
+**Versions**
+
+Releases follow [Semantic Versioning](https://semver.org/), and each one has a matching Git tag such as `v1.2.0`. For this app:
+
+* **Major** (2.0.0): breaks something people rely on, such as old shared links or the columns in the CSV downloads
+* **Minor** (1.3.0): adds a feature, a tab or a new count year
+* **Patch** (1.2.1): fixes a bug, a typo or existing data
+
+To release, update `VERSION` and add an entry at the top of `www/releases.Rmd`, then tag the merged commit.
+
 **Acknowledgements**
 
 * Species photos are from Wikimedia Commons under their own licenses. Credits are shown in the app and listed in `data/species_info.csv`.

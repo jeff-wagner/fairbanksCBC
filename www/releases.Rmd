@@ -1,11 +1,11 @@
 ## Release Notes
 
-Click on current version to view source code on GitHub.
+Click on a version to view its source code on GitHub.
 
 <br>
 
 
-### [v1.2](https://www.github.com/jeff-wagner/fairbanksCBC) (2026-12-18)
+### [v1.2.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.2.0) (2026-12-18)
 
 > New tabs: <a href="#" class="tab-link" data-tab="review">Year in Review</a>, <a href="#" class="tab-link" data-tab="watch">What to Look For</a>, <a href="#" class="tab-link" data-tab="compare">Compare Species</a>, <a href="#" class="tab-link" data-tab="changes">Increasing & Decreasing</a>, and <a href="#" class="tab-link" data-tab="records">Records & Rarities</a>
 >
@@ -17,7 +17,7 @@ Click on current version to view source code on GitHub.
 
 <br>
 
-### [v1.1](https://github.com/jeff-wagner/fairbanksCBC/tree/14c73c5) (2025-12-18)
+### [v1.1.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.1.0) (2025-12-18)
 
 > Added option for graphing observations per survey hour to the <a href="#" class="tab-link" data-tab="obs">Species Observations</a> tab
 > 
@@ -26,7 +26,7 @@ Click on current version to view source code on GitHub.
 
 <br>
 
-### [v1.0](https://github.com/jeff-wagner/fairbanksCBC/tree/2df2e0ab976277384a6d4d46524b291d35f8721f) (2025-12-10)
+### [v1.0.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.0.0) (2025-12-10)
 
 > Initial release
 
