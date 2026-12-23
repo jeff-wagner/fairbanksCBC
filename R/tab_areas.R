@@ -34,7 +34,10 @@ areasUI <- function(id, birds) {
         ns("species"), "Select Species",
         list(
           "Numbers and trends" = as.list(often),
-          "Numbers only" = as.list(sort(setdiff(unique(birds$Species), often)))
+          "Numbers only" = as.list(c(
+            ALL_BIRDS,
+            sort(setdiff(unique(birds$Species), c(often, ALL_BIRDS)))
+          ))
         ),
         selected = "Common Raven"
       )),
@@ -92,6 +95,9 @@ areasServer <- function(id, birds, shapes) {
 
     output$heading <- renderUI({
       if (!has_result()) {
+        if (input$species == ALL_BIRDS) {
+          return(p("There is no trend for all birds together, because redpolls and ravens are more than half of them and would hide what other species do. Choose \u201cBirds per hour\u201d to see where the most birds are found."))
+        }
         p(paste0(
           input$species, " is not found in enough areas and years to compare trends among areas. Choose \u201cBirds per hour\u201d to see where it is found, or see its overall trend on the Species Observations page."
         ))

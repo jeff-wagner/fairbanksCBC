@@ -91,6 +91,16 @@ test_that("count area files are complete and agree with the yearly totals", {
   expect_equal(paste(yearly$Species, yearly$Year)[differs], character())
 })
 
+test_that("all birds in the area data match the field totals", {
+  b <- load_area_data(file.path(app, "data"))$birds
+  b <- b[b$Species == ALL_BIRDS, ]
+  total <- cbc$field[cbc$field$Species == "Total (all species)", ]
+  expect_equal(
+    as.vector(tapply(b$Birds, b$Year, sum)), total$Count[order(total$Year)]
+  )
+  expect_false(ALL_BIRDS %in% area_trend_species(b))
+})
+
 test_that("the map has an outline and a label for every count area", {
   a <- load_area_data(file.path(app, "data"))
   expect_setequal(a$shapes$Area[a$shapes$Kind == "label"], a$birds$Area)

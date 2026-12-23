@@ -19,9 +19,10 @@ watchUI <- function(id, next_year) {
       downloadButton(ns("download"), "Download list (CSV)")
     ),
     # Printed too, for observers who take the list along
-    p(
-      tags$strong("Please log every species you find. "),
-      "This list has only selected species from the last 10 counts, so a bird that is not on it still counts."
+    div(
+      class = "cbc-callout",
+      p(tags$strong("Log every species you find, whether or not it is listed here.")),
+      p("This is an incomplete checklist of recent, possible and likely birds, based only on the last 10 counts. Common, rare or unexpected, every bird is worth recording.")
     ),
     uiOutput(ns("lists")),
     div(

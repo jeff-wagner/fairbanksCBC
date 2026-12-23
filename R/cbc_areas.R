@@ -2,15 +2,21 @@
 # Field birds by count area (2003 on), for the Count Areas tab.
 # ---------------------------------------------------------------------------
 
-# `birds`: one row per identified species, year and area with field hours,
-#   zeros included.
+# All field birds together, including those not identified to species
+ALL_BIRDS <- "All birds"
+
+# `birds`: one row per identified species (or ALL_BIRDS), year and area with
+#   field hours, zeros included.
 # `shapes`: outline and label point of each area, in km from the circle's center.
 load_area_data <- function(dir = "data") {
   counts <- read.csv(file.path(dir, "cbc_area_counts.csv"))
   effort <- read.csv(file.path(dir, "cbc_area_effort.csv"))
   effort <- effort[!is.na(effort$FieldHours), c("Year", "Area", "FieldHours")]
   counts$Species[grepl("Redpoll", counts$Species)] <- "Redpoll"
-  counts <- counts[counts$Field > 0 & !grepl(" sp\\.$", counts$Species), ]
+  all <- counts
+  all$Species <- ALL_BIRDS
+  counts <- rbind(counts[!grepl(" sp\\.$", counts$Species), ], all)
+  counts <- counts[counts$Field > 0, ]
   counts <- stats::aggregate(Field ~ Species + Year + Area, counts, sum)
 
   birds <- merge(effort, data.frame(Species = unique(counts$Species)))
@@ -24,8 +30,10 @@ load_area_data <- function(dir = "data") {
 }
 
 # Species found often enough to compare trends among areas: in at least half of
-# all the area counts
+# all the area counts. All birds together are left out: redpolls and ravens are
+# more than half of them, so their trend would hide what other species do.
 area_trend_species <- function(birds) {
+  birds <- birds[birds$Species != ALL_BIRDS, ]
   found <- tapply(birds$Birds > 0, birds$Species, mean)
   sort(names(found)[found >= 0.5])
 }

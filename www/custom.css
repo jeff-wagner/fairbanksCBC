@@ -53,6 +53,10 @@ p {
   .print-only p, .cbc-note { font-size: 12px; }
 }
 
+.cbc-callout { background: #fff; border: 1px solid #ddd; border-left: 5px solid #3c8dbc; border-radius: 6px; padding: 12px 16px; margin: 0 0 15px; }
+.cbc-callout p { margin: 0; font-size: 16px; }
+.cbc-callout p + p { margin-top: 4px; }
+
 /* Species card */
 .cbc-card { display: flex; flex-wrap: wrap; gap: 20px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 15px; margin: 15px 0; }
 .cbc-card figure { margin: 0; max-width: 330px; }
