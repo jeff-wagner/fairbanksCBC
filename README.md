@@ -2,7 +2,7 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 
 **Links**
 
-* **App:** [https://01a20f7d-9929-5f9b-907a-3cc69dce67ec.share.connect.posit.cloud/](https://01a20f7d-9929-5f9b-907a-3cc69dce67ec.share.connect.posit.cloud/)
+* **App:** [https://jeff-wagner-arcticauduboncbc.share.connect.posit.cloud/](https://jeff-wagner-arcticauduboncbc.share.connect.posit.cloud/)
 * **Github:** [https://github.com/jeff-wagner/fairbanksCBC/ ](https://github.com/jeff-wagner/fairbanksCBC/)
 
 ![Screenshot of CBC data portal](fairbanksCBC_screenshot.png) 
