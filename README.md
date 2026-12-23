@@ -33,6 +33,7 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
    * Effort: leave a cell blank if it was not recorded. A 0 means it really was zero.
    * `parties` and `participants` include feeder watchers, and `total_hours` includes feeder hours.
    * Per-hour figures use the hours by car, foot, ski/snowshoe and other means, not feeder hours, so check those first.
+   * Add rows for the year to `data/cbc_area_counts.csv` (field and feeder birds in each count area; leave out zeros) and `data/cbc_area_effort.csv` (hours in each area). The field-only figures come from these.
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
 3. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
 4. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.

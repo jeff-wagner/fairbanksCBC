@@ -32,6 +32,26 @@ chart_tools <- function(p, filename) {
   )
 }
 
+# Open circles at 0 for years whose rate is unknown. Skipped when there are no
+# such years, because an empty trace would add a stray point at year 0.
+mark_missing_effort <- function(p, missing) {
+  if (!nrow(missing)) {
+    return(p)
+  }
+  plotly::add_trace(
+    p,
+    data = missing,
+    x = ~Year,
+    y = 0,
+    type = "scatter",
+    mode = "markers",
+    marker = list(size = 8, color = "black", symbol = "circle-open"),
+    hovertext = "No effort data",
+    hoverinfo = "x+text",
+    name = "No effort data"
+  )
+}
+
 file_slug <- function(x) {
   gsub("(^-|-$)", "", gsub("[^a-z0-9]+", "-", tolower(x)))
 }

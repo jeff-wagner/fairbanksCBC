@@ -6,15 +6,22 @@ changesUI <- function(id) {
     h2("Increasing & Decreasing Species"),
     p("Which birds are we finding more or less often? This compares the number of birds per field hour in the latest 10 counts with an earlier set of 10 counts."),
     fluidRow(
-      column(6, selectInput(
+      column(4, selectInput(
         ns("baseline"), "Compare the Latest 10 Counts With",
         c(
           "The 10 counts before them" = "previous",
           "The first 10 counts with field hours" = "earliest"
         )
       )),
+      column(4, selectInput(
+        ns("birds"), "Birds to Include",
+        c(
+          "All birds, field and feeder" = "all",
+          "Field birds only (2003 on)" = "field"
+        )
+      )),
       column(
-        6,
+        4,
         class = "cbc-actions",
         downloadButton(ns("download"), "Download table (CSV)")
       )
@@ -28,14 +35,17 @@ changesUI <- function(id) {
     ),
     p(
       class = "cbc-note",
-      "Read this as a guide, not proof of a population change. Birds per field hour is a simple correction that does not account for weather, observer skill or birds counted at feeders: more feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Runs of good or bad years also make the ranges somewhat too narrow."
+      "Read this as a guide, not proof of a population change. Birds per field hour is a simple correction that does not account for weather or observer skill. With all birds included, more feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Choosing field birds only avoids that, but the sheets have separated them only since 2003. Runs of good or bad years also make the ranges somewhat too narrow."
     )
   )
 }
 
-changesServer <- function(id, cbc_long) {
+changesServer <- function(id, cbc_long, field_long) {
   moduleServer(id, function(input, output, session) {
-    changes <- reactive(species_changes(cbc_long, input$baseline))
+    changes <- reactive(species_changes(
+      if (input$birds == "field") field_long else cbc_long,
+      input$baseline
+    ))
 
     output$periods <- renderUI({
       span <- function(x) paste(x, collapse = "\u2013")
@@ -109,7 +119,7 @@ changesServer <- function(id, cbc_long) {
           legend = list(orientation = "h", x = 0, y = 1, yanchor = "bottom"),
           margin = list(t = 105)
         ) %>%
-        chart_tools("increasing-decreasing")
+        chart_tools(paste("increasing-decreasing", input$birds))
     })
 
     # A ratio needs birds in both periods
@@ -128,7 +138,7 @@ changesServer <- function(id, cbc_long) {
     })
 
     output$download <- csv_download(
-      function() paste("changes-vs", input$baseline),
+      function() paste("changes-vs", input$baseline, input$birds),
       function() {
         d <- changes()
         data.frame(

@@ -20,7 +20,7 @@ field_hours <- function(effort) {
 }
 
 # Returns `counts` (one row per species and year) and `effort` (one row per
-# effort type and year), with field_hours added to both
+# effort type and year), with field_hours added to both, and `field` (see below)
 load_cbc_data <- function(dir = "data") {
   counts <- read_wide(file.path(dir, "cbc_data_counts.csv"))
   effort <- read_wide(file.path(dir, "cbc_data_effort.csv"))
@@ -30,25 +30,8 @@ load_cbc_data <- function(dir = "data") {
     data.frame(effort_type = "field_hours", t(hours), check.names = FALSE)
   )
 
-  # Add a row for lumped redpolls
-  parts <- c("Redpoll sp.", "Common Redpoll (Now Redpoll)", "Hoary Redpoll")
-  redpoll <- counts[counts$Species %in% parts, ]
-  counts <- rbind(
-    data.frame(Species = "Redpoll", t(colSums(redpoll[-1])), check.names = FALSE),
-    counts
-  )
-  counts$Species[counts$Species == "Common Redpoll (Now Redpoll)"] <- "Common Redpoll"
-
-  # Reshape to long format
-  long <- function(data, id, value) {
-    d <- tidyr::pivot_longer(
-      data, cols = -tidyr::all_of(id), names_to = "Year", values_to = value
-    )
-    d$Year <- as.integer(d$Year)
-    d
-  }
-  effort_long <- long(effort[order(effort$effort_type), ], "effort_type", "Value")
-  counts_long <- long(counts, "Species", "Count")
+  effort_long <- to_long(effort[order(effort$effort_type), ], "effort_type", "Value")
+  counts_long <- to_long(lump_redpolls(counts), "Species", "Count")
 
   # Years without effort data stay NA so they are never mistaken for true zeros
   for (type in c("total_hours", "field_hours")) {
@@ -57,5 +40,57 @@ load_cbc_data <- function(dir = "data") {
   }
   counts_long$Count_per_hour <- counts_long$Count / counts_long$field_hours
 
-  list(counts = counts_long, effort = effort_long)
+  list(
+    counts = counts_long,
+    effort = effort_long,
+    field = load_field_counts(dir, counts$Species)
+  )
+}
+
+# Birds seen in the field, leaving out those counted at feeders, in the same
+# layout as `counts`. The published sheets split them from 2003 on, by count
+# area. An area with no field hours recorded is left out of both the birds and
+# the hours for that year. Count-week birds are not included.
+load_field_counts <- function(dir, species) {
+  counts <- read.csv(file.path(dir, "cbc_area_counts.csv"))
+  effort <- read.csv(file.path(dir, "cbc_area_effort.csv"))
+  effort <- effort[!is.na(effort$FieldHours), ]
+  counts <- counts[
+    paste(counts$Year, counts$Area) %in% paste(effort$Year, effort$Area),
+  ]
+  years <- sort(unique(effort$Year))
+  birds <- tapply(
+    counts$Field,
+    list(factor(counts$Species, species), factor(counts$Year, years)),
+    sum
+  )
+  birds[is.na(birds)] <- 0
+  birds["Total (all species)", ] <- colSums(birds)
+  wide <- data.frame(Species = species, birds, check.names = FALSE, row.names = NULL)
+  out <- to_long(lump_redpolls(wide), "Species", "Count")
+  hours <- tapply(effort$FieldHours, effort$Year, sum)
+  out$total_hours <- NA_real_
+  out$field_hours <- as.vector(hours[as.character(out$Year)])
+  out$Count_per_hour <- out$Count / out$field_hours
+  out
+}
+
+# Add a row for all redpolls together, and use the short name for Common Redpoll
+lump_redpolls <- function(counts) {
+  parts <- c("Redpoll sp.", "Common Redpoll (Now Redpoll)", "Hoary Redpoll")
+  redpoll <- counts[counts$Species %in% parts, ]
+  counts <- rbind(
+    data.frame(Species = "Redpoll", t(colSums(redpoll[-1])), check.names = FALSE),
+    counts
+  )
+  counts$Species[counts$Species == "Common Redpoll (Now Redpoll)"] <- "Common Redpoll"
+  counts
+}
+
+to_long <- function(data, id, value) {
+  d <- tidyr::pivot_longer(
+    data, cols = -tidyr::all_of(id), names_to = "Year", values_to = value
+  )
+  d$Year <- as.integer(d$Year)
+  d
 }

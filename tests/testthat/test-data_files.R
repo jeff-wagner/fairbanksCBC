@@ -61,3 +61,29 @@ test_that("field hours leave out feeders and stay blank when not recorded", {
   expect_equal(h[["field_hours 2011"]], 67 + 38 + 8 + 6)
   expect_true(is.na(h[["field_hours 1992"]])) # only feeder hours that year
 })
+
+test_that("count area files are complete and agree with the yearly totals", {
+  counts <- read.csv(file.path(app, "data", "cbc_area_counts.csv"))
+  effort <- read.csv(file.path(app, "data", "cbc_area_effort.csv"))
+  newest <- max(cbc$counts$Year)
+  expect_true(all(table(effort$Year) == 9))
+  expect_equal(sort(unique(effort$Year)), 2003:newest)
+  expect_equal(sort(unique(counts$Year)), 2003:newest)
+  expect_setequal(setdiff(counts$Area, effort$Area), character())
+  expect_setequal(setdiff(counts$Species, raw_counts$Species), character())
+  expect_equal(anyDuplicated(counts[c("Year", "Area", "Species")]), 0)
+
+  areas <- tapply(counts$Field + counts$Feeder, counts$Year, sum)
+  total <- cbc$counts[cbc$counts$Species == "Total (all species)", ]
+  total <- total$Count[match(names(areas), total$Year)]
+  expect_true(all(abs(areas - total) <= 0.02 * total))
+})
+
+test_that("field-only counts leave out feeders and areas without hours", {
+  f <- cbc$field
+  get <- function(s, y) f[f$Species == s & f$Year == y, ]
+  expect_equal(get("Red-breasted Nuthatch", 2024)$Count, 11) # 57 more at feeders
+  expect_equal(get("Red-breasted Nuthatch", 2024)$field_hours, 135.75)
+  # No hours were recorded for Ester in 2022, so its 870 birds are left out
+  expect_equal(get("Total (all species)", 2022)$Count, 5772 - 870)
+})

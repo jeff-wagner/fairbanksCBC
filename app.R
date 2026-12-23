@@ -25,6 +25,7 @@ app_version <- trimws(readLines("VERSION", n = 1))
 cbc <- load_cbc_data()
 cbc_long <- cbc$counts # bird counts
 effort_long <- cbc$effort # search effort
+field_long <- cbc$field # field birds only, from 2003
 
 species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
 
@@ -48,7 +49,8 @@ dropdown_species <- c(
 # The values stay as they were so that old shared links still work
 dropdown_datatype <- c(
   "Raw Count" = "Raw Count",
-  "Count/Field Hour" = "Count/Survey Hours"
+  "Count/Field Hour" = "Count/Survey Hours",
+  "Field Birds/Field Hour (2003 on)" = "Field Birds"
 )
 
 # UI. A function, so that shared links can restore the page they came from
@@ -225,7 +227,7 @@ server <- function(input, output, session) {
 
   compareServer("compare", cbc_long)
 
-  changesServer("changes", cbc_long)
+  changesServer("changes", cbc_long, field_long)
 
   all_records <- species_records(cbc_long)
   output$speciesCard <- renderUI({
@@ -233,9 +235,24 @@ server <- function(input, output, session) {
   })
 
   output$download_species <- csv_download(
-    function() input$species,
+    function() {
+      paste(input$species, if (input$data_type == "Field Birds") "field birds")
+    },
     function() {
       species <- if (input$species == "Redpoll") redpoll_species else input$species
+      if (input$data_type == "Field Birds") {
+        return(
+          field_long %>%
+            filter(Species %in% species) %>%
+            transmute(
+              Species,
+              Year,
+              FieldBirds = Count,
+              FieldHours = field_hours,
+              FieldBirdsPerHour = Count_per_hour
+            )
+        )
+      }
       cbc_long %>%
         filter(Species %in% species) %>%
         transmute(
@@ -259,7 +276,7 @@ server <- function(input, output, session) {
     review = "review-year",
     obs = c("species", "data_type"),
     compare = c("compare-species", "compare-metric", "compare-layout"),
-    changes = "changes-baseline",
+    changes = c("changes-baseline", "changes-birds"),
     records = "records-rare",
     effort = "effort_type"
   )
@@ -389,9 +406,15 @@ server <- function(input, output, session) {
           )
       }
     } else {
+      field_only <- input$data_type == "Field Birds"
+      rates <- if (field_only) field_long else cbc_long
+      rate_title <- paste0(
+        input$species, "<br>Annual ",
+        if (field_only) "Field Birds" else "Count", " per Field Hour"
+      )
       # Determine which species to plot
       if (input$species == "Redpoll") {
-        species_data <- cbc_long %>% filter(Species %in% redpoll_species)
+        species_data <- rates %>% filter(Species %in% redpoll_species)
 
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
@@ -440,21 +463,12 @@ server <- function(input, output, session) {
             visible = "legendonly"
           ) %>%
           # Mark years without effort data, as on the single-species chart
-          add_trace(
-            data = species_data %>%
-              filter(Species == "Redpoll", is.na(field_hours)),
-            x = ~Year,
-            y = 0,
-            type = 'scatter',
-            mode = 'markers',
-            marker = list(size = 8, color = "black", symbol = "circle-open"),
-            hovertext = "No effort data",
-            hoverinfo = "x+text",
-            name = "No effort data"
+          mark_missing_effort(
+            filter(species_data, Species == "Redpoll", is.na(field_hours))
           ) %>%
           layout(
             title = list(
-              text = paste0(input$species, "<br>Annual Count per Field Hour"),
+              text = rate_title,
               font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
@@ -462,13 +476,13 @@ server <- function(input, output, session) {
             ),
             margin = list(t = 85),
             xaxis = list(title = "Year"),
-            yaxis = list(title = "Count/Field Hour", range = c(y_min, y_max)),
+            yaxis = list(title = if (field_only) "Field Birds/Field Hour" else "Count/Field Hour", range = c(y_min, y_max)),
             showlegend = TRUE,
             legend = list(orientation = "h", y = -0.25)
             #legend = list(title = list(text = "Reported as:"))
           )
       } else {
-        species_data <- cbc_long %>% filter(Species == input$species)
+        species_data <- rates %>% filter(Species == input$species)
 
         # Convert -1 counts to 0 but mark them
         species_data <- species_data %>%
@@ -512,13 +526,8 @@ server <- function(input, output, session) {
               )
             )
           ) %>%
-          add_trace(
-            data = filter(species_data, Count_Week == "Missing Survey Data"),
-            x = ~Year,
-            y = 0, # placeholder position only; the rate itself is unknown
-            hovertext = "No effort data",
-            hoverinfo = "x+text",
-            marker = list(size = 8, color = "black", symbol = "circle-open")
+          mark_missing_effort(
+            filter(species_data, Count_Week == "Missing Survey Data")
           ) %>%
           add_lines(
             data = filter(species_data, Count_Week != "Missing Survey Data"),
@@ -528,7 +537,7 @@ server <- function(input, output, session) {
           ) %>%
           layout(
             title = list(
-              text = paste0(input$species, "<br>Annual Count per Field Hour"),
+              text = rate_title,
               font = list(family = "Arial Black", size = 15),
               xanchor = "center",
               yanchor = "top",
@@ -536,7 +545,7 @@ server <- function(input, output, session) {
             ),
             margin = list(t = 85),
             xaxis = list(title = "Year"),
-            yaxis = list(title = "Count/Field Hour", range = c(y_min, y_max)),
+            yaxis = list(title = if (field_only) "Field Birds/Field Hour" else "Count/Field Hour", range = c(y_min, y_max)),
             showlegend = FALSE
           )
       }
@@ -627,7 +636,9 @@ server <- function(input, output, session) {
   })
 
   output$obseffortNote <- renderUI({
-    if (input$data_type == "Count/Survey Hours") {
+    if (input$data_type == "Field Birds") {
+      tags$p("Only birds seen in the field, not at feeders, per hour spent in the field. The published count sheets separate the two from 2003 on. Birds seen only in count week are shown as 0.")
+    } else if (input$data_type == "Count/Survey Hours") {
       tags$p("Field hours are hours spent looking for birds by car, foot, ski, snowshoe or other means, not at feeders. Unfilled points denote years without field hours.")
     } else {
       NULL
