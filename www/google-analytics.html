@@ -28,13 +28,14 @@
             }
             function currentTab() {
               var tab = $('.sidebar-menu li.active > a').data('value') || 'home';
-              // Species Observations has sub-tabs; the first keeps the page's name
-              var sub = $('#species_tab li.active > a').data('value');
-              return tab === 'obs' && sub && sub !== 'one' ? sub : tab;
+              // Two pages have sub-tabs; the first one keeps the page's name
+              var sub = $('#' + (tab === 'releases' ? 'releases_tab' : 'species_tab') + ' li.active > a').data('value');
+              var hasSub = tab === 'obs' || tab === 'releases';
+              return hasSub && sub && sub !== 'one' && sub !== 'notes' ? sub : tab;
             }
 
             // Tabs opened, including by links within the app
-            $(document).on('shown.bs.tab', '.sidebar-menu a[data-toggle="tab"], #species_tab a[data-toggle="tab"]', function() {
+            $(document).on('shown.bs.tab', '.sidebar-menu a[data-toggle="tab"], #species_tab a[data-toggle="tab"], #releases_tab a[data-toggle="tab"]', function() {
               track('tab_opened', 'Tabs', currentTab());
             });
 

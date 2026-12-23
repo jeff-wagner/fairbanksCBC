@@ -73,7 +73,7 @@ areasServer <- function(id, birds, shapes) {
           ratio_words(d$Ratio), ifelse(d$Change == "Unclear", "", "*")
         )
         d$Detail <- paste0(
-          ratio_words(d$Ratio), " per decade<br>Plausible range: ",
+          ratio_words(d$Ratio), " per decade<br>95% interval: ",
           ratio_words(d$Low), " to ", ratio_words(d$High)
         )
       } else {
@@ -249,14 +249,15 @@ areasServer <- function(id, birds, shapes) {
       tagList(
         p(
           class = "cbc-note",
-          tags$strong("*"), " Clear change. Those without an asterisk could be chance. Lines show the 95% credible interval."
+          tags$strong("*"), " Clear change. Those without an asterisk could be chance. Lines show the 95% interval."
         ),
         more_info(
           "About these trends",
           "Each area averages only 7 to 23 field hours a year, so one model covers all nine. Areas with little information are drawn towards the average.",
           "The average gives every area the same weight, so it can differ from the overall trend under Species Observations.",
           "New routes or observers can also cause a change.",
-          places
+          places,
+          methods_link()
         )
       )
     })

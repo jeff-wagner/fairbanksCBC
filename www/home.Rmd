@@ -20,9 +20,11 @@ $(document).on('click', '.tab-link', function(e) {
   var tab = $(this).data('tab');
   var link = $('a[data-value="' + tab + '"]');
   link.click();
-  // Sub-tabs are inside Species Observations, so open that page too
+  // A sub-tab is inside another page, so open that page too
   if (!link.closest('.sidebar-menu').length) {
-    $('.sidebar-menu a[data-value="obs"]').click();
+    var page = link.closest('.tab-pane').attr('id').replace('shiny-tab-', '');
+    $('.sidebar-menu a[data-value="' + page + '"]').click();
+    window.scrollTo(0, 0);
   }
 });
 </script>

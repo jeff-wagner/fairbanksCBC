@@ -106,7 +106,7 @@ ui <- function(request) dashboardPage(
         icon = icon("binoculars")
       ),
       menuItem(
-        "Release Notes",
+        "Release Notes & Methods",
         tabName = "releases",
         icon = icon("code-branch")
       ),
@@ -242,7 +242,14 @@ ui <- function(request) dashboardPage(
       tabItem(tabName = "records", recordsUI("records")),
       tabItem(tabName = "watch", watchUI("watch", next_count)),
       tabItem(tabName = "areas", areasUI("areas", areas$birds)),
-      tabItem(tabName = "releases", includeMarkdown("www/releases.Rmd"))
+      tabItem(
+        tabName = "releases",
+        tabsetPanel(
+          id = "releases_tab",
+          tabPanel("Release Notes", value = "notes", includeMarkdown("www/releases.Rmd")),
+          tabPanel("Modeling Methods", value = "methods", includeMarkdown("www/methods.Rmd"))
+        )
+      )
     )
   )
 )
@@ -319,7 +326,8 @@ server <- function(input, output, session) {
     compare = c("compare-species", "compare-metric", "compare-layout"),
     areas = c("areas-species", "areas-show"),
     records = "records-rare",
-    effort = "effort_type"
+    effort = "effort_type",
+    releases = "releases_tab"
   )
   observe({
     page <- req(input$tabs)

@@ -14,20 +14,24 @@ trend_note <- function(trend) {
     return(tags$p("No trend is shown because this species was found in fewer than 10 of these counts."))
   }
   years <- paste(range(trend$line$Year), collapse = "\u2013")
-  range_words <- paste(ratio_words(trend$low), "to", ratio_words(trend$high))
+  interval <- paste0(
+    "(95% interval: ", ratio_words(trend$low), " to ", ratio_words(trend$high), ")."
+  )
+  change <- paste(ratio_words(trend$ratio), "per decade", interval)
   direction <- trend_direction(trend$low, trend$high)
   tagList(
     tags$p(
       tags$strong(paste0("Trend, ", years, ": ")),
       if (direction == "Unclear") {
-        paste0("no clear change. The best estimate is ", ratio_words(trend$ratio), " per decade, but anything from ", range_words, " is plausible.")
+        paste("no clear change. Best estimate:", change)
       } else {
-        paste0(tolower(direction), ", ", ratio_words(trend$ratio), " per decade (plausible range: ", range_words, ").")
+        paste0(tolower(direction), ", ", change)
       }
     ),
     tags$p(
       class = "cbc-note",
-      "Dashed line: average trend. Shading: 95% interval."
+      "Dashed line: average trend. Shading: 95% interval. ",
+      methods_link()
     )
   )
 }
@@ -43,6 +47,14 @@ csv_download <- function(name, data) {
     content = function(file) {
       utils::write.csv(data(), file, row.names = FALSE, na = "")
     }
+  )
+}
+
+# Opens the Modeling Methods sub-tab. The click is handled in www/home.Rmd
+methods_link <- function() {
+  tags$a(
+    href = "#", class = "tab-link", `data-tab` = "methods",
+    "How this is worked out"
   )
 }
 

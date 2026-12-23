@@ -1,0 +1,53 @@
+## Modeling Methods
+
+How the trends and comparisons in this app are worked out.
+
+### The data
+
+* **Counts** come from the published Fairbanks count sheets, 1964 on. There was no 1967 count. Where a sheet's total for a species does not match its count areas, the sum of the areas is used (2003 on).
+* **Field hours** are the hours spent looking for birds by car, foot, ski, snowshoe or other means. Hours watching feeders are left out.
+* **Birds per field hour** is the number of birds found in the field divided by the field hours. Birds at feeders are left out, because their number depends on how many people watch feeders. It starts in 2003, when the sheets began to list field and feeder birds separately. Earlier hours are also missing for about a third of the counts.
+* Birds seen only in count week are treated as 0.
+
+### Trend for one species
+
+*Shown on Species Observations, One Species*
+
+* **Model:** a quasi-Poisson regression of the yearly number of birds on year, with field hours as an offset. It estimates one steady percent change per decade, and allows counts to vary more than chance alone would explain.
+* **Runs of good or bad years:** neighboring years are often alike, which makes ordinary intervals too narrow. The interval is widened by the correlation between one count and the next.
+* **Which species:** those found in at least 10 counts since 2003.
+* **How well it does:** in simulated counts, the 95% intervals held the true trend about 95% of the time when years were independent, 92% with moderate runs of similar years, and 87% with strong runs.
+
+### Changes in all species
+
+*Shown on Species Observations, Changes in All Species*
+
+* **Model:** a quasi-Poisson regression compares birds per field hour in the latest 10 counts with the 10 before them.
+* **Clear changes:** testing many species at once turns up some changes by chance. The Benjamini-Hochberg method allows for this, so about 5% or fewer of the changes marked as clear should be false alarms.
+* **Which species:** those found in at least 5 counts of either period.
+* **How well it does:** in simulated counts with independent years, the 95% intervals held the true change 94 to 99% of the time. They are not widened for runs of similar years, so they can be too narrow for species that have them.
+
+### Trends by count area
+
+*Shown on Count Areas*
+
+* **Model:** each area averages only 7 to 23 field hours a year, too few for a steady estimate on its own. One negative binomial mixed model covers all nine areas, with field hours as an offset. Each area has its own level and its own trend, and all areas share good and bad years.
+* **Shared information:** trends are drawn towards the average of all areas, most strongly where an area has little information. If the areas show nearly the same change, the counts give no sign that they differ.
+* **Which species:** those found in at least half of all the area counts since 2003.
+* **How well it does:** in simulated counts, the 95% intervals held an area's true trend 88 to 98% of the time.
+
+### Reading the 95% intervals
+
+An interval shows the range of changes that fit the counts reasonably well. A change is called clear when its interval leaves out "no change" (for Changes in All Species, it must also pass the test above).
+
+The intervals come from two kinds of model. Those for one species and for all species are *confidence intervals*. Those for count areas are approximate *credible intervals*, because that model shares information among areas. They can be read in the same way here, so the app calls them all "95% intervals".
+
+### Limits
+
+* Field hours do not account for weather, routes, observer skill or how easy a species is to find. A trend here is a change in birds found per hour, not proof of a change in the population.
+* Fairbanks is one count circle, on one day a year. Birds that wander in search of food, such as redpolls and crossbills, can swing widely with no lasting change.
+* A result that is not clear does not mean that nothing changed. The counts may just be too variable to tell.
+
+### Software
+
+The models are fitted in [R](https://www.r-project.org/), with the [mgcv](https://cran.r-project.org/package=mgcv) package for the count areas. The code is in `R/cbc_summaries.R` and `R/cbc_areas.R` in the [source code](https://github.com/jeff-wagner/fairbanksCBC).

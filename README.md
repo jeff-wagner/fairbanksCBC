@@ -14,7 +14,7 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * Year in Review: highlights, new highs and notable misses for any count
 * What to Look For: a printable checklist for the next count
 * Species Observations: graph one species, compare up to four, or see which have changed the most
-* Trend lines with 95% intervals for birds per field hour
+* Trend lines with 95% intervals for birds per field hour. The methods are described in the app (`www/methods.Rmd`); update them there if a model changes
 * Count Areas: a map of where each species is found, and how trends differ among the nine areas
 * All-time Species Records: a sortable table of highs, firsts and rarities
 * Data and graph downloads, and shareable links

@@ -19,7 +19,8 @@ changesUI <- function(id) {
       "About these changes",
       "The test allows for how many species are compared, so at most about 1 in 20 colored bars should be a false alarm.",
       "Birds per field hour does not account for weather or observer skill, and runs of good or bad years make the intervals somewhat too narrow. Read this as a guide, not proof of a population change.",
-      "Only species found in at least 5 counts of either period are included. Some intervals continue past the edge of the graph."
+      "Only species found in at least 5 counts of either period are included. Some intervals continue past the edge of the graph.",
+      methods_link()
     )
   )
 }
@@ -40,7 +41,7 @@ changesServer <- function(id, field_long) {
           sprintf("down %.0f%%", 100 * (1 - d$Ratio))
         ),
         sprintf(
-          "<br>Plausible range: %s to %s times",
+          "<br>95%% interval: %s to %s times",
           signif(d$Low, 2), signif(d$High, 2)
         )
       )

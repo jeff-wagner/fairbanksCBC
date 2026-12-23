@@ -45,7 +45,8 @@ area_rates <- function(birds, species, n = RECENT_COUNTS) {
 # has too few hours a year for a steady estimate, so a single model covers all
 # of them: each area has its own level and trend, but trends are drawn towards
 # the average as far as the data call for it. Years have a shared effect, for
-# good and bad years across Fairbanks. The ranges are 95% credible intervals.
+# good and bad years across Fairbanks. The intervals are approximate 95% credible
+# intervals.
 # In simulations with data like these they held an area's true trend 88-98% of
 # the time. Year effects are treated as independent: in the species compared,
 # their correlation from one count to the next is 0.2 at most.
