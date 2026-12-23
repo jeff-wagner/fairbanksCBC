@@ -5,6 +5,15 @@ Click on a version to view its source code on GitHub.
 <br>
 
 
+### [v1.2.1](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.2.1) (2026-12-22)
+
+> Clearer home page introduction, with a link to Audubon's Christmas Bird Count page
+>
+>
+> The app version now appears at the bottom of the menu, and each release note links to its own version of the source code
+
+<br>
+
 ### [v1.2.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.2.0) (2026-12-18)
 
 > New tabs: <a href="#" class="tab-link" data-tab="review">Year in Review</a>, <a href="#" class="tab-link" data-tab="watch">What to Look For</a>, <a href="#" class="tab-link" data-tab="compare">Compare Species</a>, <a href="#" class="tab-link" data-tab="changes">Increasing & Decreasing</a>, and <a href="#" class="tab-link" data-tab="records">Records & Rarities</a>
@@ -29,6 +38,12 @@ Click on a version to view its source code on GitHub.
 ### [v1.0.0](https://github.com/jeff-wagner/fairbanksCBC/releases/tag/v1.0.0) (2025-12-10)
 
 > Initial release
+
+<br>
+
+### Developer Note
+
+The Fairbanks CBC Data Portal was developed by Jeff Wagner for the Arctic Audubon Society. The source code is available on <a href="https://github.com/jeff-wagner/fairbanksCBC" target="_blank">GitHub</a>.
 
 <script>
 $(document).on('click', '.tab-link', function(e) {
