@@ -53,7 +53,7 @@ areasUI <- function(id, birds) {
     ),
     uiOutput(ns("heading")),
     uiOutput(ns("charts")),
-    uiOutput(ns("note"))
+    div(style = "margin-top: 10px;", uiOutput(ns("note")))
   )
 }
 
@@ -241,9 +241,22 @@ areasServer <- function(id, birds, shapes) {
           "Darker areas had more birds for each hour spent in the field. Routes and habitat differ among areas, so a higher figure can partly reflect where people look.", places
         )))
       }
-      p(class = "cbc-note", paste(
-        "On the map, the stronger the color, the larger the change. An asterisk (*) marks changes clear enough to stand out from ordinary year-to-year variation; the others may be chance, whatever their color. The lines beside the map show the range the true change plausibly falls in (95% credible interval). Each area averages only 7 to 23 field hours a year, so one model covers all nine: an area with little information is drawn towards the average. If the areas all show nearly the same change, the counts give no sign that they differ. The average gives every area the same weight, so it can differ from the overall trend on the Species Observations page, which mostly follows the areas with the most birds. A change can also come from new routes or observers within an area.", places
-      ))
+      tagList(
+        p(
+          class = "cbc-note",
+          tags$strong("*"), " Clear change. Those without an asterisk could be chance. Lines show the 95% credible interval."
+        ),
+        tags$details(
+          class = "cbc-note",
+          tags$summary("About these trends"),
+          tags$ul(
+            tags$li("Each area averages only 7 to 23 field hours a year, so one model covers all nine. Areas with little information are drawn towards the average."),
+            tags$li("The average gives every area the same weight, so it can differ from the overall trend under Species Observations."),
+            tags$li("New routes or observers can also cause a change."),
+            tags$li(places)
+          )
+        )
+      )
     })
 
     output$download <- csv_download(

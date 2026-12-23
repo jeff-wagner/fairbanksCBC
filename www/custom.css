@@ -30,7 +30,7 @@ p {
 .cbc-table, .cbc-tiles, .cbc-card, .dataTables_wrapper { font-family: 'Inter', sans-serif; font-size: 15px; }
 .tab-content { font-family: 'Inter', sans-serif; }
 .tab-content details { margin-bottom: 20px; }
-.tab-content summary { cursor: pointer; margin: 10px 0; font-size: 16px; }
+.tab-content summary { display: list-item; cursor: pointer; margin: 10px 0; font-size: 16px; }
 
 /* Summary tiles */
 .cbc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
