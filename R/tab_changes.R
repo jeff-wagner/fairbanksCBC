@@ -4,83 +4,75 @@ changesUI <- function(id) {
   ns <- NS(id)
   tagList(
     h2("Changes in All Species"),
-    p("Which birds have we been finding more or less often lately? This compares the number of birds per field hour in the latest 10 counts with the 10 before them. Birds at feeders are left out. For the year-by-year trend of a single bird, use the One Species tab."),
+    p("Which birds are we finding more or less often? This shows the trend in birds per field hour since 2003 for each species. For the yearly counts behind a trend, use the One Species tab."),
     div(
       class = "cbc-actions",
       downloadButton(ns("download"), "Download table (CSV)")
     ),
     plotlyOutput(ns("plot"), height = "auto"),
-    uiOutput(ns("no_ratio")),
     p(
       class = "cbc-note",
-      "Colored bars are clear changes. Gray bars could be chance. Lines show the 95% interval."
+      "Dots are best estimates and lines are 95% intervals. Gray means that the direction is unclear."
     ),
     more_info(
       "About these changes",
-      "The test allows for how many species are compared, so at most about 1 in 20 colored bars should be a false alarm.",
-      "Birds per field hour does not account for weather or observer skill, and runs of good or bad years make the intervals somewhat too narrow. Read this as a guide, not proof of a population change.",
-      "Only species found in at least 5 counts of either period are included. Some intervals continue past the edge of the graph.",
+      "Clear: the 95% interval leaves out \u201cno change\u201d. Likely: at least a 95% chance that the change is in this direction, but the interval just reaches \u201cno change\u201d.",
+      "Birds at feeders are left out. Birds per field hour does not account for weather or observer skill, so read this as a guide, not proof of a population change.",
+      "Only species found in at least 5 counts since 2003 are included.",
       methods_link()
     )
   )
 }
 
-changesServer <- function(id, field_long) {
+changesServer <- function(id, trends) {
   moduleServer(id, function(input, output, session) {
-    changes <- reactive(species_changes(field_long))
-
     output$plot <- renderPlotly({
-      d <- changes()
-      d <- d[is.finite(d$Ratio) & d$Ratio > 0, ]
-      d$Species <- factor(d$Species, levels = rev(d$Species))
-      d$Log <- log2(d$Ratio)
+      d <- trends
+      d$Log <- log2(d$RatioPerDecade)
       d$Label <- paste0(
-        ifelse(
-          d$Ratio >= 1,
-          sprintf("%.1f times as many", d$Ratio),
-          sprintf("down %.0f%%", 100 * (1 - d$Ratio))
-        ),
-        sprintf(
-          "<br>95%% interval: %s to %s times",
-          signif(d$Low, 2), signif(d$High, 2)
-        )
+        d$Species, ": ", ratio_words(d$RatioPerDecade), " per decade<br>95% interval: ",
+        ratio_words(d$Low), " to ", ratio_words(d$High), "<br>",
+        chance_words(d$ProbIncrease)
       )
-      # Room for the bars, and for all but the very widest ranges
-      reach <- max(abs(log2(c(d$Low, d$High))))
-      limit <- max(2, ceiling(max(abs(d$Log), min(reach, 6))))
-      step <- if (limit > 4) 2 else 1
-      up <- seq(0, limit, step)
-      ticks <- c(-rev(up[-1]), up)
-      styles <- list(
-        Increasing = UP_COLOR, Decreasing = DOWN_COLOR, Unclear = MUTED_COLOR
+      # Whole steps of 4 times, or 2 times if all intervals are narrow
+      ends <- log2(c(min(d$Low), max(d$High)))
+      step <- if (max(abs(ends)) > 3) 2 else 1
+      limits <- c(floor(ends[1] / step), ceiling(ends[2] / step)) * step
+      ticks <- seq(limits[1], limits[2], step)
+      # Filled dots are clear changes, open dots likely ones
+      styles <- data.frame(
+        row.names = c(
+          "Clear increase", "Likely increase", "Likely decrease",
+          "Clear decrease", "Unclear"
+        ),
+        Color = c(UP_COLOR, UP_COLOR, DOWN_COLOR, DOWN_COLOR, MUTED_COLOR),
+        Fill = c(UP_COLOR, "#ffffff", "#ffffff", DOWN_COLOR, MUTED_COLOR)
       )
       p <- plot_ly(height = 135 + 22 * nrow(d))
-      for (g in names(styles)) {
+      for (g in rownames(styles)) {
         part <- d[d$Change == g, ]
         if (nrow(part)) {
           p <- add_trace(
-            p, data = part, x = ~Log, y = ~Species, type = "bar",
-            orientation = "h", name = g, marker = list(color = styles[[g]]),
-            customdata = ~Label,
+            p, data = part, x = ~Log, y = ~Species, type = "scatter",
+            mode = "markers", name = g, customdata = ~Label,
+            marker = list(
+              color = styles[g, "Fill"], size = 10, opacity = 1,
+              line = list(color = styles[g, "Color"], width = 2)
+            ),
             error_x = list(
               type = "data", symmetric = FALSE,
               array = log2(part$High) - part$Log,
               arrayminus = part$Log - log2(part$Low),
-              color = "#555555", thickness = 1, width = 0
+              color = styles[g, "Color"], thickness = 2, width = 0
             ),
-            hovertemplate = "%{y}: %{customdata}<extra></extra>"
+            hovertemplate = "%{customdata}<extra></extra>"
           )
         }
       }
-      span <- function(period) {
-        paste(attr(changes(), period), collapse = "\u2013")
-      }
       p %>%
         layout(
-          barmode = "overlay",
-          bargap = 0.35,
           xaxis = chart_axis(
-            range = c(-limit, limit) * 1.03,
+            range = limits + c(-0.1, 0.1),
             tickvals = ticks,
             ticktext = ifelse(
               ticks == 0, "Same",
@@ -90,48 +82,32 @@ changesServer <- function(id, field_long) {
           ),
           yaxis = chart_axis(
             showgrid = FALSE, ticksuffix = " ",
-            categoryorder = "array", categoryarray = levels(d$Species)
+            categoryorder = "array", categoryarray = rev(d$Species)
           )
         ) %>%
         chart_style(
-          "Latest and earlier counts",
+          "Change per decade",
           paste0(
-            "Birds per field hour, ", span("late"), " vs. ", span("early")
+            "Birds per field hour, ", min(d$From), "\u2013", max(d$To)
           ),
-          "increasing-decreasing",
+          "changes-in-all-species",
           legend = "top"
         )
-    })
-
-    # A ratio needs birds in both periods
-    output$no_ratio <- renderUI({
-      d <- changes()
-      new <- d$Species[is.infinite(d$Ratio)]
-      gone <- d$Species[d$Ratio == 0]
-      tagList(
-        if (length(new)) {
-          p(tags$strong("Absent on count day in the earlier period, found now: "), paste(sort(new), collapse = ", "))
-        },
-        if (length(gone)) {
-          p(tags$strong("Found on count day in the earlier period, absent now: "), paste(sort(gone), collapse = ", "))
-        }
-      )
     })
 
     output$download <- csv_download(
       function() "changes-in-all-species",
       function() {
-        d <- changes()
         data.frame(
-          Species = d$Species,
-          EarlierBirdsPerHour = signif(d$Early, 4),
-          LatestBirdsPerHour = signif(d$Late, 4),
-          Ratio = ifelse(is.finite(d$Ratio), round(d$Ratio, 2), NA),
-          RatioLow = signif(d$Low, 3),
-          RatioHigh = signif(d$High, 3),
-          P = signif(d$P, 2),
-          AdjustedP = signif(d$AdjustedP, 2),
-          Change = d$Change
+          Species = trends$Species,
+          FirstCount = trends$From,
+          LastCount = trends$To,
+          CountsFound = trends$CountsFound,
+          RatioPerDecade = signif(trends$RatioPerDecade, 3),
+          RatioLow = signif(trends$Low, 3),
+          RatioHigh = signif(trends$High, 3),
+          ProbabilityOfIncrease = trends$ProbIncrease,
+          Change = trends$Change
         )
       }
     )

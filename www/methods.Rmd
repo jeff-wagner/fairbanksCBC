@@ -9,23 +9,17 @@ How the trends and comparisons in this app are worked out.
 * **Birds per field hour** is the number of birds found in the field divided by the field hours. Birds at feeders are left out, because their number depends on how many people watch feeders. It starts in 2003, when the sheets began to list field and feeder birds separately. Earlier hours are also missing for about a third of the counts.
 * Birds seen only in count week are treated as 0.
 
-### Trend for one species
+### Trends for each species
 
-*Shown on Species Observations, One Species*
+*Shown on Species Observations: One Species, and Changes in All Species*
 
-* **Model:** a quasi-Poisson regression of the yearly number of birds on year, with field hours as an offset. It estimates one steady percent change per decade, and allows counts to vary more than chance alone would explain.
-* **Runs of good or bad years:** neighboring years are often alike, which makes ordinary intervals too narrow. The interval is widened by the correlation between one count and the next.
-* **Which species:** those found in at least 10 counts since 2003.
-* **How well it does:** in simulated counts, the 95% intervals held the true trend about 95% of the time when years were independent, 92% with moderate runs of similar years, and 87% with strong runs.
-
-### Changes in all species
-
-*Shown on Species Observations, Changes in All Species*
-
-* **Model:** a quasi-Poisson regression compares birds per field hour in the latest 10 counts with the 10 before them.
-* **Clear changes:** testing many species at once turns up some changes by chance. The Benjamini-Hochberg method allows for this, so about 5% or fewer of the changes marked as clear should be false alarms.
-* **Which species:** those found in at least 5 counts of either period.
-* **How well it does:** in simulated counts with independent years, the 95% intervals held the true change 94 to 99% of the time. They are not widened for runs of similar years, so they can be too narrow for species that have them.
+* **Model:** one Bayesian model covers every species. The yearly number of field birds follows a Poisson-lognormal distribution with field hours as an offset. Each species has its own steady percent change per decade, plus year-to-year variation around it.
+* **Runs of good or bad years:** neighboring years are often alike, which can look like a trend. The model allows for this with first-order autoregressive (AR(1)) year effects, and for good or bad years that all species share.
+* **Shared information:** species inform each other about how much, and how persistently, numbers vary from year to year. Each trend is estimated on its own.
+* **Prior for the trends:** normal, centered on no change, with a standard deviation of 1 on the log scale. Before seeing the counts, this puts 95% of trends between one seventh and 7 times as many birds per decade. For species found in few counts the prior matters more, and a narrower one would give smaller changes.
+* **Which species:** those found in at least 5 counts since 2003. All birds together are left out, because redpolls and ravens make up most of the total.
+* **Clear and likely:** a trend is *clear* when its 95% interval leaves out "no change". It is *likely* when the interval just reaches "no change" but there is at least a 95% chance that the change is in that direction.
+* **How well it does:** in 84 simulated sets of counts, the 95% intervals held the true trend 97% of the time, and 91 to 97% of the time for large changes. About 3% of species with no real change were called clear, and another 3% likely. About half of the large changes were clear, so real changes can be missed.
 
 ### Trends by count area
 
@@ -38,9 +32,7 @@ How the trends and comparisons in this app are worked out.
 
 ### Reading the 95% intervals
 
-An interval shows the range of changes that fit the counts reasonably well. A change is called clear when its interval leaves out "no change" (for Changes in All Species, it must also pass the test above).
-
-The intervals come from two kinds of model. Those for one species and for all species are *confidence intervals*. Those for count areas are approximate *credible intervals*, because that model shares information among areas. They can be read in the same way here, so the app calls them all "95% intervals".
+All intervals are 95% *credible intervals*: given the model and the counts, there is a 95% chance that the true change is inside. Those for the species trends come from full Bayesian (MCMC) sampling. Those for count areas are approximate, because that model is fitted with a faster method.
 
 ### Limits
 
@@ -50,4 +42,4 @@ The intervals come from two kinds of model. Those for one species and for all sp
 
 ### Software
 
-The models are fitted in [R](https://www.r-project.org/), with the [mgcv](https://cran.r-project.org/package=mgcv) package for the count areas. The code is in `R/cbc_summaries.R` and `R/cbc_areas.R` in the [source code](https://github.com/jeff-wagner/fairbanksCBC).
+The models are fitted in [R](https://www.r-project.org/). The species trends use [NIMBLE](https://r-nimble.org/) and are refitted once a year, when a new count is added (`data-raw/fit_trends.R`). The count areas use the [mgcv](https://cran.r-project.org/package=mgcv) package (`R/cbc_areas.R`). See the [source code](https://github.com/jeff-wagner/fairbanksCBC).

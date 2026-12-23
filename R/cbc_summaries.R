@@ -156,85 +156,6 @@ watch_list <- function(cbc_long) {
   out
 }
 
-# Ratio of the later to the earlier rate, with a 95% interval and p-value.
-#
-# A quasi-Poisson model of the counts with field hours as an offset. The
-# dispersion lets the interval widen for species whose numbers swing from year
-# to year. It is never taken as less than 1 (plain Poisson), so that a run of
-# similar small counts doesn't look more certain than it is.
-rate_ratio <- function(count, hours, late) {
-  if (!any(count[late] > 0) || !any(count[!late] > 0)) {
-    return(c(Low = NA_real_, High = NA_real_, P = NA_real_))
-  }
-  fit <- stats::glm(
-    count ~ late, offset = log(hours), family = stats::quasipoisson()
-  )
-  s <- summary(fit, dispersion = max(1, summary(fit)$dispersion))$coefficients
-  b <- s["lateTRUE", "Estimate"]
-  se <- s["lateTRUE", "Std. Error"]
-  df <- fit$df.residual
-  reach <- stats::qt(0.975, df) * se
-  c(
-    Low = exp(b - reach),
-    High = exp(b + reach),
-    P = 2 * stats::pt(-abs(b / se), df)
-  )
-}
-
-# Compare birds per field hour between the latest N counts and the N before them.
-# Counts without field hours are skipped.
-species_changes <- function(cbc_long) {
-  data <- identified_species(cbc_long)
-  data <- data[!is.na(data$field_hours) & data$field_hours > 0, ]
-  data$Birds <- pmax(data$Count, 0, na.rm = TRUE)
-  m <- count_matrix(data, "Birds")
-  hours <- data$field_hours[match(colnames(m), data$Year)]
-  n <- ncol(m)
-  stopifnot(n >= 2 * RECENT_COUNTS)
-  late <- (n - RECENT_COUNTS + 1):n
-  early <- late - RECENT_COUNTS
-
-  # Half the counts in at least one period, so a few stray birds don't
-  # show up as a huge percentage change
-  m <- m[
-    rowSums(m[, early, drop = FALSE] > 0) >= 5 |
-      rowSums(m[, late, drop = FALSE] > 0) >= 5, ,
-    drop = FALSE
-  ]
-  used <- c(early, late)
-  tests <- vapply(
-    rownames(m),
-    function(s) rate_ratio(m[s, used], hours[used], used %in% late),
-    numeric(3)
-  )
-  out <- data.frame(
-    Species = rownames(m),
-    Early = unname(rowSums(m[, early, drop = FALSE])) / sum(hours[early]),
-    Late = unname(rowSums(m[, late, drop = FALSE])) / sum(hours[late]),
-    t(tests),
-    row.names = NULL
-  )
-  out$Ratio <- out$Late / out$Early
-  # Benjamini-Hochberg: of the species called increasing or decreasing, about
-  # 5% at most are expected to be false alarms
-  out$AdjustedP <- stats::p.adjust(out$P, "BH")
-  out$Change <- ifelse(
-    is.na(out$P),
-    ifelse(out$Late > 0, "Only in latest", "Only in earlier"),
-    ifelse(
-      out$AdjustedP >= 0.05,
-      "Unclear",
-      ifelse(out$Ratio > 1, "Increasing", "Decreasing")
-    )
-  )
-  out <- out[order(-out$Ratio, out$Species), ]
-  rownames(out) <- NULL
-  years <- as.integer(colnames(m))
-  attr(out, "early") <- range(years[early])
-  attr(out, "late") <- range(years[late])
-  out
-}
-
 # Keep each species on the same colour slot when others are added or removed
 assign_slots <- function(previous, selected, n = 4) {
   slots <- previous[names(previous) %in% selected]
@@ -242,53 +163,6 @@ assign_slots <- function(previous, selected, n = 4) {
     slots[s] <- setdiff(seq_len(n), slots)[1]
   }
   slots[selected]
-}
-
-# Average change in birds per field hour over a run of counts, as a
-# quasi-Poisson trend line with a 95% interval. Runs of good or bad years make
-# such intervals too narrow, so they are widened by the correlation between one
-# count and the next. In simulations with data like these the intervals held the
-# true trend about 95% of the time when years were independent, 92% with
-# moderate runs (correlation 0.3) and 87% with strong runs (0.6).
-# Returns NULL if the species was found in fewer than `min_found` counts.
-species_trend <- function(data, min_found = 10) {
-  data <- data[
-    !is.na(data$field_hours) & data$field_hours > 0,
-  ]
-  data <- data[order(data$Year), ]
-  birds <- pmax(data$Count, 0, na.rm = TRUE)
-  if (sum(birds > 0) < min_found) {
-    return(NULL)
-  }
-  decade <- (data$Year - mean(data$Year)) / 10
-  fit <- stats::glm(
-    birds ~ decade, offset = log(data$field_hours),
-    family = stats::quasipoisson()
-  )
-  n <- length(birds)
-  r <- stats::residuals(fit, "pearson")
-  dispersion <- max(1, sum(r^2) / (n - 2))
-  lag1 <- sum(r[-1] * r[-n]) / sum(r^2)
-  # Short series underestimate this correlation, so correct for that
-  lag1 <- min(0.8, max(0, lag1 + (1 + 3 * lag1) / n))
-  v <- summary(fit)$cov.unscaled * dispersion * (1 + lag1) / (1 - lag1)
-  df <- max(3, n * (1 - lag1^2) / (1 + lag1^2) - 2)
-  reach <- stats::qt(0.975, df)
-
-  b <- stats::coef(fit)[["decade"]]
-  se <- sqrt(v[2, 2])
-  x <- cbind(1, decade)
-  line <- drop(x %*% stats::coef(fit))
-  line_se <- sqrt(rowSums((x %*% v) * x))
-  list(
-    ratio = exp(b), low = exp(b - reach * se), high = exp(b + reach * se),
-    line = data.frame(
-      Year = data$Year,
-      Fit = exp(line),
-      Low = exp(line - reach * line_se),
-      High = exp(line + reach * line_se)
-    )
-  )
 }
 
 # "Increasing", "Decreasing" or "Unclear", from the ends of a 95% interval

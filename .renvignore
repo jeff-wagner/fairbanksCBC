@@ -1,0 +1,3 @@
+# Scripts here run by hand. Their packages, such as nimble, are not needed by
+# the app, so keep rsconnect from installing them on the server.
+data-raw/

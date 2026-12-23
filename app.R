@@ -27,6 +27,7 @@ cbc_long <- cbc$counts # bird counts
 effort_long <- cbc$effort # search effort
 field_long <- cbc$field # field birds only, from 2003
 areas <- load_area_data() # field birds by count area. See R/cbc_areas.R
+species_trends <- load_species_trends() # saved results. See R/cbc_trends.R
 
 species_info <- read.csv("./data/species_info.csv", encoding = "UTF-8") # photos and guide links
 
@@ -273,7 +274,7 @@ server <- function(input, output, session) {
 
   compareServer("compare", cbc_long, field_long)
 
-  changesServer("changes", field_long)
+  changesServer("changes", species_trends$trends)
 
   areasServer("areas", areas$birds, areas$shapes)
 
@@ -353,10 +354,10 @@ server <- function(input, output, session) {
     }
   })
 
-  # Trend line for the per-hour graph; NULL if there is too little to go on
+  # Trend line for the per-hour graph; NULL if the model leaves the species out
   trend <- reactive({
     if (input$data_type == "Field Birds") {
-      species_trend(field_long[field_long$Species == input$species, ])
+      species_trend(species_trends, input$species)
     }
   })
 

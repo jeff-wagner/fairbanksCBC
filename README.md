@@ -14,7 +14,7 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
 * Year in Review: highlights, new highs and notable misses for any count
 * What to Look For: a printable checklist for the next count
 * Species Observations: graph one species, compare up to four, or see which have changed the most
-* Trend lines with 95% intervals for birds per field hour. The methods are described in the app (`www/methods.Rmd`); update them there if a model changes
+* Trends with 95% credible intervals for birds per field hour, from a Bayesian model fitted with [**NIMBLE**](https://r-nimble.org/). The app reads saved results and does not need NIMBLE. The methods are described in the app (`www/methods.Rmd`); update them there if a model changes
 * Count Areas: a map of where each species is found, and how trends differ among the nine areas
 * All-time Species Records: a sortable table of highs, firsts and rarities
 * Data and graph downloads, and shareable links
@@ -37,9 +37,10 @@ The <i>Fairbanks CBC Data Portal</i> presents results from the Arctic Audubon So
    * Add rows for the year to `data/cbc_area_counts.csv` (field and feeder birds in each count area; leave out zeros) and `data/cbc_area_effort.csv` (hours in each area). The field-only figures and the Count Areas map come from these.
    * If a sheet's total for a species does not match its count areas, use the sum of the areas.
 2. If a new species was added, run `Rscript data-raw/fetch_species_photos.R` and check the new photo, credit and link.
-3. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
-4. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.
-5. Release a new minor version (see below), then deploy.
+3. Refit the species trends with `Rscript data-raw/fit_trends.R` and commit the two files it saves in `data/`. It takes about five minutes and needs the `nimble` and `coda` packages and a C++ compiler ([Rtools](https://cran.r-project.org/bin/windows/Rtools/) on Windows). Refit after any change to counts or field hours since 2003; a test fails until you do.
+4. Run the tests with `Rscript -e 'testthat::test_dir("tests/testthat")'`. They check that the new year's totals add up, among other things. If the published sheet itself is inconsistent, note it in `tests/testthat/known-data-issues.csv`. Remove a note once its data is fixed.
+5. Start the app with `Rscript -e 'shiny::runApp()'` and look at Year in Review for the new year.
+6. Release a new minor version (see below), then deploy.
 
 **Deploying**
 
