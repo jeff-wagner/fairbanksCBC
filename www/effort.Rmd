@@ -1,6 +1,12 @@
 ## Search Effort
 
-In this section you can explore a variety of measures of annual observer search effort, including distance, time searched, and participant metrics.
+Choose a measure of effort to see how it has changed. Move the cursor over a point to see its value. Some years are incomplete or missing.
 
-Choose a metric from the drop-down menu below to view an interactive graph of annual effort. Move the cursor over a point to view raw data values for each year. Note that data for some years may be incomplete or missing. "field_hours" adds up the hours by car, foot, ski, snowshoe and other means, and is used for the per-hour figures elsewhere in the app. "total_hours" also includes feeder hours in most years, but not all. "avg_bird/hr" is the figure published at the time, which did not always use the same hours. 
-<br><br>
+<details>
+<summary>What do the hours include?</summary>
+<ul>
+<li><strong>field_hours</strong> adds up the hours by car, foot, ski, snowshoe and other means. The per-hour figures in the app use it.</li>
+<li><strong>total_hours</strong> also includes feeder hours in most years, but not all.</li>
+<li><strong>avg_bird/hr</strong> is the figure published at the time, which did not always use the same hours.</li>
+</ul>
+</details>

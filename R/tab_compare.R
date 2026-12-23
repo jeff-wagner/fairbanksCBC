@@ -45,7 +45,7 @@ compareUI <- function(id, species) {
     plotlyOutput(ns("plot"), height = "auto"),
     p(
       class = "cbc-note",
-      "Separate graphs each have their own scale, which helps when one species is far more numerous than another. Birds seen only in count week are plotted as 0. Per-hour figures use field hours, not feeder hours. Gaps in the lines are years without field hours."
+      "Separate graphs each have their own scale. Gaps in per-hour lines are years without field hours. Birds seen only in count week are shown as 0."
     ),
     div(
       class = "cbc-actions",

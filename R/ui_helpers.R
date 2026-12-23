@@ -98,10 +98,8 @@ trend_note <- function(trend, field_only) {
     ),
     tags$p(
       class = "cbc-note",
-      "The dashed line is the average change in birds per field hour, and the shading and plausible range are 95% confidence intervals that allow for runs of good or bad years.",
-      if (!field_only) {
-        "These counts include birds at feeders, so more feeder watchers can look like an increase. The field birds graph avoids that."
-      }
+      "Dashed line: average trend. Shading: 95% confidence interval.",
+      if (!field_only) "Includes birds at feeders, so more feeder watchers can look like an increase."
     )
   )
 }
@@ -117,6 +115,15 @@ csv_download <- function(name, data) {
     content = function(file) {
       utils::write.csv(data(), file, row.names = FALSE, na = "")
     }
+  )
+}
+
+# Details below a chart, closed until clicked. Each item becomes a bullet.
+more_info <- function(title, ...) {
+  tags$details(
+    class = "cbc-note",
+    tags$summary(title),
+    tags$ul(lapply(list(...), tags$li))
   )
 }
 

@@ -692,9 +692,9 @@ server <- function(input, output, session) {
 
   output$obseffortNote <- renderUI({
     if (input$data_type == "Field Birds") {
-      tags$p("Only birds seen in the field, not at feeders, per hour spent in the field. The published count sheets separate the two from 2003 on. Birds seen only in count week are shown as 0.")
+      tags$p("Birds seen only in count week are shown as 0.")
     } else if (input$data_type == "Count/Survey Hours") {
-      tags$p("Field hours are hours spent looking for birds by car, foot, ski, snowshoe or other means, not at feeders. Unfilled points denote years without field hours.")
+      tags$p("Unfilled points denote years without field hours.")
     } else {
       NULL
     }

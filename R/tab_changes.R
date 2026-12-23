@@ -31,11 +31,14 @@ changesUI <- function(id) {
     uiOutput(ns("no_ratio")),
     p(
       class = "cbc-note",
-      "The thin lines show the range the true change plausibly falls in (95% interval); some continue past the edge of the graph. Gray bars are changes that could be ordinary year-to-year variation. Colored bars pass a test that allows for how many species are compared, so about 1 in 20 of them, at most, should be a false alarm. Only species found in at least 5 counts of either period are included."
+      "Colored bars are clear changes. Gray bars could be chance. Lines show the 95% interval."
     ),
-    p(
-      class = "cbc-note",
-      "Read this as a guide, not proof of a population change. Birds per field hour is a simple correction that does not account for weather or observer skill. With all birds included, more feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Choosing field birds only avoids that, but the sheets have separated them only since 2003. Runs of good or bad years also make the ranges somewhat too narrow."
+    more_info(
+      "About these changes",
+      "The test allows for how many species are compared, so at most about 1 in 20 colored bars should be a false alarm.",
+      "More feeder watchers can make chickadees, nuthatches and woodpeckers look as if they are increasing. Choose field birds only to avoid that.",
+      "Birds per field hour does not account for weather or observer skill, and runs of good or bad years make the intervals somewhat too narrow. Read this as a guide, not proof of a population change.",
+      "Only species found in at least 5 counts of either period are included. Some intervals continue past the edge of the graph."
     )
   )
 }

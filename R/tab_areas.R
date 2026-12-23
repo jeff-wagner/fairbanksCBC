@@ -246,15 +246,12 @@ areasServer <- function(id, birds, shapes) {
           class = "cbc-note",
           tags$strong("*"), " Clear change. Those without an asterisk could be chance. Lines show the 95% credible interval."
         ),
-        tags$details(
-          class = "cbc-note",
-          tags$summary("About these trends"),
-          tags$ul(
-            tags$li("Each area averages only 7 to 23 field hours a year, so one model covers all nine. Areas with little information are drawn towards the average."),
-            tags$li("The average gives every area the same weight, so it can differ from the overall trend under Species Observations."),
-            tags$li("New routes or observers can also cause a change."),
-            tags$li(places)
-          )
+        more_info(
+          "About these trends",
+          "Each area averages only 7 to 23 field hours a year, so one model covers all nine. Areas with little information are drawn towards the average.",
+          "The average gives every area the same weight, so it can differ from the overall trend under Species Observations.",
+          "New routes or observers can also cause a change.",
+          places
         )
       )
     })
