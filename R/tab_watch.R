@@ -18,6 +18,11 @@ watchUI <- function(id, next_year) {
       ),
       downloadButton(ns("download"), "Download list (CSV)")
     ),
+    # Printed too, for observers who take the list along
+    p(
+      tags$strong("Please log every species you find. "),
+      "This list has only selected species from the last 10 counts, so a bird that is not on it still counts."
+    ),
     uiOutput(ns("lists")),
     div(
       class = "print-only",
